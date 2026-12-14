@@ -1,0 +1,39 @@
+{
+  "name": "zenith",
+  "productName": "Zenith",
+  "version": "0.1.0",
+  "description": "Central de jogos pessoal: todas as lojas, conquistas, notas, overlay e gravação.",
+  "main": "out/main/index.js",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "autoteste": "electron-vite build && electron . --autoteste",
+    "test": "vitest run",
+    "dist": "electron-vite build && electron-builder --win"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/sql.js": "^1.16.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^2.3.0",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.9"
+  },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "koffi": "^3.5.0",
+    "obs-websocket-js": "^5.0.8",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sql.js": "^1.17.0"
+  }
+}

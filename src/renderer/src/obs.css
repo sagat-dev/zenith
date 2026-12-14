@@ -1,0 +1,17 @@
+.cartao-obs .nota-obs { margin: 8px 0 12px; font-size: 12px; color: var(--texto-3); line-height: 1.5; }
+.cartao-obs .nota-obs.ok { color: #4ade80; }
+.grade-gravacoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.gravacao { display: flex; flex-direction: column; gap: 3px; text-align: left; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: inherit; }
+.gravacao .miniatura { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: var(--fundo-2, #0b0d11); border: 1px solid var(--borda); display: grid; place-items: center; transition: border-color 0.15s, box-shadow 0.15s; }
+.gravacao:hover .miniatura, .gravacao:focus-visible .miniatura { border-color: color-mix(in srgb, var(--azul) 70%, transparent); box-shadow: 0 6px 20px color-mix(in srgb, var(--azul) 18%, transparent); }
+.gravacao .miniatura img { width: 100%; height: 100%; object-fit: cover; }
+.gravacao .play { color: var(--azul-claro, var(--azul)); opacity: 0.9; display: grid; place-items: center; }
+.gravacao .miniatura em { position: absolute; left: 6px; top: 6px; font-style: normal; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #fff; }
+.gravacao b { font-size: 12px; font-weight: 600; }
+.gravacao small { font-size: 11px; color: var(--texto-3); }
+.cartao-obs .seletor-replay { display: flex; gap: 4px; }
+.cartao-obs .seletor-replay button { background: none; border: 1px solid var(--borda); color: var(--texto-2, inherit); padding: 4px 10px; border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.cartao-obs .seletor-replay button.sel { border-color: var(--azul); color: var(--azul-claro, var(--azul)); background: color-mix(in srgb, var(--azul) 14%, transparent); }
+.cartao-obs .barra-baixando { height: 4px; border-radius: 2px; background: var(--borda); overflow: hidden; margin: 4px 0 10px; }
+.cartao-obs .barra-baixando i { display: block; height: 100%; background: var(--azul); transition: width 0.3s; }
+.cartao-obs .motor-obs { margin-top: 12px; opacity: 0.75; }

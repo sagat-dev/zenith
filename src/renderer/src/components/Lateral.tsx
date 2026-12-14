@@ -1,0 +1,104 @@
+import type { ComponentType, SVGProps } from 'react'
+import * as I from './Icones'
+import { Capa } from './Base'
+import { ICONE_LOJA } from './IconesLojas'
+import { LOJAS, type Loja } from '../dados'
+import { formatarDuracao, useAgora, useProgressoSinc } from '../estado'
+import type { JogoUI, SessaoAtiva } from '../../../compartilhado/tipos'
+
+const NOME_SINC = { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox' } as const
+
+export type Tela = 'biblioteca' | 'jogo' | 'conquistas' | 'estatisticas' | 'contas' | 'sincronizar'
+
+const PRINCIPAIS: { id: Tela; nome: string; Ic: ComponentType<SVGProps<SVGSVGElement>> }[] = [
+  { id: 'biblioteca', nome: 'Biblioteca', Ic: I.Biblioteca },
+  { id: 'conquistas', nome: 'Conquistas', Ic: I.Trofeu },
+  { id: 'estatisticas', nome: 'Estatísticas', Ic: I.Grafico },
+  { id: 'contas', nome: 'Contas e ajustes', Ic: I.Engrenagem }
+]
+
+interface Props {
+  tela: Tela
+  ir: (t: Tela) => void
+  jogos: JogoUI[]
+  ativas: SessaoAtiva[]
+  loja: Loja | null
+  setLoja: (l: Loja | null) => void
+  limparBusca: () => void
+  abrir: (id: string) => void
+}
+
+export function Lateral({ tela, ir, jogos, ativas, loja, setLoja, limparBusca, abrir }: Props) {
+  const visiveis = jogos.filter((j) => !j.oculto)
+  const porLoja = visiveis.reduce<Partial<Record<Loja, number>>>((acc, j) => ((acc[j.loja] = (acc[j.loja] ?? 0) + 1), acc), {})
+  const lojas = (Object.keys(LOJAS) as Loja[]).filter((l) => porLoja[l])
+  const sinc = useProgressoSinc()
+  const ativo = (t: Tela) => tela === t || (t === 'biblioteca' && (tela === 'jogo' || tela === 'sincronizar'))
+  return (
+    <nav className="lateral" aria-label="Principal">
+      {PRINCIPAIS.map(({ id, nome, Ic }) => (
+        <button
+          key={id}
+          className={`item-lateral ${ativo(id) && !(id === 'biblioteca' && loja) ? 'ativo' : ''}`}
+          aria-current={ativo(id) && !(id === 'biblioteca' && loja) ? 'page' : undefined}
+          onClick={() => {
+            if (id === 'biblioteca') {
+              setLoja(null)
+              limparBusca()
+            }
+            ir(id)
+          }}
+        >
+          <Ic />
+          {nome}
+          {id === 'biblioteca' && <span className="contagem">{visiveis.length}</span>}
+        </button>
+      ))}
+      {lojas.length > 0 && <h6>Lojas</h6>}
+      {lojas.map((l) => {
+        const Ic = ICONE_LOJA[l]
+        return (
+          <button
+            key={l}
+            className={`item-lateral ${loja === l && ativo('biblioteca') ? 'ativo' : ''}`}
+            aria-current={loja === l && ativo('biblioteca') ? 'page' : undefined}
+            onClick={() => {
+              setLoja(loja === l ? null : l)
+              ir('biblioteca')
+            }}
+          >
+            <Ic className="ic-loja" />
+            {LOJAS[l].nome}
+            <span className="contagem">{porLoja[l]}</span>
+          </button>
+        )
+      })}
+      <div className="rodape">
+        {sinc && (
+          <div className="sinc-lateral" role="button" tabIndex={0} aria-label="Sincronização em andamento, abrir Contas e ajustes" onClick={() => ir('contas')} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), ir('contas'))}>
+            <I.Sincronizar className="girando" />
+            <span>{sinc.etapa === 'biblioteca' ? `Lendo sua conta ${NOME_SINC[sinc.loja ?? 'steam']}…` : `Conquistas ${NOME_SINC[sinc.loja ?? 'steam']}: ${sinc.feitos} de ${sinc.total}`}</span>
+            <div className="prog"><i style={{ width: `${sinc.total ? (sinc.feitos / sinc.total) * 100 : 4}%` }} /></div>
+          </div>
+        )}
+        {ativas[0] && <JogandoAgora sessao={ativas[0]} jogo={jogos.find((j) => j.id === ativas[0].jogoId)} abrir={abrir} />}
+      </div>
+    </nav>
+  )
+}
+
+function JogandoAgora({ sessao, jogo, abrir }: { sessao: SessaoAtiva; jogo?: JogoUI; abrir: (id: string) => void }) {
+  const agora = useAgora()
+  return (
+    <button className="jogando-agora" style={{ width: '100%', textAlign: 'left' }} onClick={() => abrir(sessao.jogoId)}>
+      <div className="mini-capa" style={{ overflow: 'hidden', flex: 'none' }}>
+        {jogo && <Capa jogo={jogo} />}
+      </div>
+      <div style={{ minWidth: 0 }}>
+        <small><span className="ponto-vivo" />Jogando agora</small>
+        <b style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sessao.nome}</b>
+        <small>{formatarDuracao(agora - sessao.inicio)} nesta sessão</small>
+      </div>
+    </button>
+  )
+}

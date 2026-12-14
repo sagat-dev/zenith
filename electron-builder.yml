@@ -1,0 +1,38 @@
+appId: com.felipe.zenith
+productName: Zenith
+copyright: Felipe
+directories:
+  output: dist
+  buildResources: assets
+files:
+  - out/**
+  - assets/icon.ico
+  - assets/icon.png
+  - assets/logo/simbolo.png
+  - package.json
+asarUnpack:
+  - node_modules/koffi/**
+  - out/main/steamworksHelper.js
+  - out/main/fpsHelper.js
+afterPack: afterPack.cjs
+npmRebuild: false
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: assets/icon.ico
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Zenith
+  language: "1046"
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+portable:
+  artifactName: Zenith-portable-${version}.exe

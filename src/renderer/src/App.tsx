@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useState } from 'react'
+import { BarraTitulo } from './components/Base'
+import { Lateral, type Tela } from './components/Lateral'
+import { Biblioteca } from './telas/Biblioteca'
+import { PaginaJogo } from './telas/Jogo'
+import { Estatisticas } from './telas/Outras'
+import { Levar } from './telas/Levar'
+import { Conquistas } from './telas/Conquistas'
+import { Contas } from './telas/Contas'
+import { useBiblioteca, useSessoesAtivas } from './estado'
+import type { Loja } from './dados'
+import type { JogoUI } from '../../compartilhado/tipos'
+
+const VAZIO: JogoUI[] = []
+
+const TELAS: Tela[] = ['biblioteca', 'jogo', 'conquistas', 'estatisticas', 'contas', 'sincronizar']
+
+// A janela é destruída ao ir para a bandeja (economia de RAM): ao recriar, o main abre com #voltar
+// e a tela volta para a última. Ao abrir o app do zero começa na Biblioteca.
+if (location.hash === '#voltar') {
+  const ultima = localStorage.getItem('zenith:ultimaRota')
+  history.replaceState(null, '', ultima && ultima !== 'voltar' ? '#' + ultima : location.pathname)
+}
+
+function lerHash(): { tela: Tela; jogo?: string } {
+  localStorage.setItem('zenith:ultimaRota', location.hash.replace('#', ''))
+  const [t, j] = location.hash.replace('#', '').split('/')
+  const tela = TELAS.includes(t as Tela) ? (t as Tela) : 'biblioteca'
+  let jogo: string | undefined
+  if (j) {
+    try {
+      jogo = decodeURIComponent(j)
+    } catch {
+      jogo = j // hash malformado: usa o texto cru em vez de derrubar a tela
+    }
+  }
+  return { tela, jogo }
+}
+
+export function App() {
+  const [rota, setRota] = useState(lerHash)
+  const [loja, setLoja] = useState<Loja | null>(null)
+  const [busca, setBusca] = useState('')
+  const { jogos } = useBiblioteca()
+  const ativas = useSessoesAtivas()
+
+  useEffect(() => {
+    const f = () => setRota(lerHash())
+    window.addEventListener('hashchange', f)
+    const atalhos = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        if (!location.hash.startsWith('#biblioteca') && location.hash !== '') location.hash = 'biblioteca'
+        setTimeout(() => document.getElementById('busca-global')?.focus(), 30)
+      }
+    }
+    window.addEventListener('keydown', atalhos)
+    return () => {
+      window.removeEventListener('hashchange', f)
+      window.removeEventListener('keydown', atalhos)
+    }
+  }, [])
+
+  const ir = useCallback((t: Tela) => {
+    location.hash = t
+  }, [])
+  const abrir = useCallback((id: string) => {
+    location.hash = `jogo/${encodeURIComponent(id)}`
+  }, [])
+  // Buscar leva para a biblioteca.
+  const buscar = (t: string) => {
+    setBusca(t)
+    if (t && rota.tela !== 'biblioteca') ir('biblioteca')
+  }
+  // No autoteste a tela "jogo" vem sem id: mostra o jogo mais recente.
+  const idJogo = rota.jogo ?? jogos?.find((j) => !j.oculto && (rota.tela !== 'sincronizar' || j.loja !== 'steam'))?.id
+  const lista = jogos ?? VAZIO
+
+  return (
+    <div className="app">
+      <BarraTitulo />
+      <div className="corpo">
+        <Lateral tela={rota.tela} ir={ir} jogos={lista} ativas={ativas} loja={loja} setLoja={setLoja} limparBusca={() => setBusca('')} abrir={abrir} />
+        <main className="conteudo" key={rota.tela + (rota.jogo ?? '')}>
+          {rota.tela === 'biblioteca' && <Biblioteca jogos={jogos} ativas={ativas} loja={loja} busca={busca} setBusca={buscar} abrir={abrir} />}
+          {rota.tela === 'jogo' && jogos !== null && (
+            <PaginaJogo jogo={lista.find((j) => j.id === idJogo)} ativas={ativas} voltar={() => ir('biblioteca')} sincronizar={() => (location.hash = `sincronizar/${encodeURIComponent(idJogo ?? '')}`)} />
+          )}
+          {rota.tela === 'conquistas' && <Conquistas jogos={lista} abrir={abrir} irContas={() => ir('contas')} />}
+          {rota.tela === 'estatisticas' && <Estatisticas jogos={lista} />}
+          {rota.tela === 'contas' && <Contas />}
+          {rota.tela === 'sincronizar' && jogos !== null && <Levar jogo={lista.find((j) => j.id === idJogo)} voltar={() => abrir(idJogo ?? '')} />}
+        </main>
+      </div>
+    </div>
+  )
+}

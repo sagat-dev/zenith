@@ -1,0 +1,15 @@
+/* Estatísticas e Conquistas */
+.linha-jogo-conq .sub-loja { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--texto-3); font-size: 11.5px; }
+.linha-jogo-conq .sub-loja svg { width: 14px; height: 14px; flex: none; }
+
+.barras-h .linha.rank { grid-template-columns: 28px 22px minmax(0, 220px) 1fr 70px; gap: 12px; align-items: center; padding: 6px 8px; margin: 0 -8px; border-radius: var(--raio); border: 1px solid transparent; background: none; color: inherit; width: calc(100% + 16px); text-align: left; cursor: pointer; transition: all var(--t-rapida); }
+.barras-h .linha.rank:hover { background: var(--cartao); box-shadow: var(--luz-zenite); }
+.barras-h .linha.rank .capinha { width: 28px; height: 38px; border-radius: 4px; overflow: hidden; flex: none; }
+.barras-h .linha.rank .capinha img, .barras-h .linha.rank .capinha .capa-gerada { width: 100%; height: 100%; object-fit: cover; }
+.barras-h .linha.rank .capinha .capa-gerada b { display: none; }
+.barras-h .linha.rank .ic-loja { display: flex; color: var(--texto-3); }
+.barras-h .linha.rank .ic-loja svg { width: 16px; height: 16px; }
+.barras-h .linha.rank .nome { color: var(--texto); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.barras-h .linha.loja { grid-template-columns: 24px 170px 1fr 76px; }
+.barras-h .linha.loja .ic-loja { display: flex; color: var(--texto-3); }
+.barras-h .linha.loja .ic-loja svg { width: 17px; height: 17px; }

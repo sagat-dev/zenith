@@ -1,0 +1,73 @@
+/* Overlay: estilos só desta tela (o resto vem do theme.css) */
+.overlay-raiz { overflow: hidden; }
+.overlay-topo { z-index: 2; }
+.overlay-topo .jogo-aberto { display: flex; flex-direction: column; line-height: 1.2; }
+.overlay-topo .jogo-aberto small { color: var(--texto-3); font-size: 11px; }
+.overlay-painel { z-index: 2; max-height: calc(100vh - 150px); overflow: auto; }
+.overlay-painel .vazio-txt { color: var(--texto-3); font-size: 12.5px; margin: 0; line-height: 1.5; }
+.overlay-painel h5 { margin: 14px 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-3); font-weight: 600; }
+.overlay-painel .conquista { padding: 7px 6px; }
+.overlay-painel .conquista .lado small { font-variant-numeric: tabular-nums; }
+.overlay-painel .linha-botoes { display: flex; gap: 8px; }
+.overlay-painel .linha-botoes .botao-gravar { flex: 1; min-width: 0; }
+.overlay-painel .erro-linha { margin: 10px 0 0; color: #f87171; font-size: 12px; line-height: 1.4; }
+.overlay-painel .ok-linha { margin: 10px 0 0; color: var(--azul-claro); font-size: 12px; }
+.overlay-painel .tempo-gravando { font-variant-numeric: tabular-nums; color: var(--azul-claro); }
+.overlay-painel .nota-acoes { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.dica-atalho { z-index: 2; flex-direction: column; gap: 4px; text-align: center; }
+.dica-atalho .linha { display: flex; gap: 6px; align-items: center; }
+.dica-atalho small { font-size: 11px; opacity: 0.8; }
+.dica-atalho kbd { font-family: inherit; }
+.botao-gravar kbd { font-family: inherit; }
+
+/* aviso curto (toast) */
+.aviso-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
+.aviso-overlay > div {
+  display: flex; align-items: center; gap: 10px; padding: 14px 20px; width: 100%;
+  background: rgba(14, 16, 20, 0.94); border: 1px solid var(--borda-2); border-radius: 14px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55); font-size: 14px; font-weight: 600; color: var(--texto);
+  animation: entrar var(--t-media) both;
+}
+.aviso-overlay svg { width: 18px; height: 18px; color: var(--azul-claro); flex: none; }
+
+/* atalhos (Contas e ajustes): lista compacta */
+.lista-atalhos { display: flex; flex-direction: column; }
+.linha-atalho { padding: 0; border-top: 1px solid var(--borda); }
+.linha-atalho:first-child { border-top: 0; }
+.linha-atalho-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.linha-atalho .nome { font-size: 13.5px; font-weight: 600; }
+.campo-atalho {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 96px; justify-content: flex-end; height: 32px; padding: 0 6px;
+  border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--texto); font: inherit; cursor: pointer;
+  transition: all var(--t-rapida);
+}
+.campo-atalho kbd {
+  font: 600 11.5px/1 inherit; font-family: inherit; color: var(--texto-2); border: 1px solid var(--borda-2); background: var(--cartao);
+  border-bottom-width: 2px; border-radius: 5px; padding: 4px 8px; min-width: 24px; text-align: center;
+}
+.campo-atalho:hover { background: var(--cartao); border-color: var(--borda-2); }
+.campo-atalho:hover kbd { border-color: color-mix(in srgb, var(--azul) 45%, var(--borda-2)); }
+.campo-atalho.capturando { border-color: var(--azul); background: color-mix(in srgb, var(--azul) 10%, transparent); padding: 0 12px; }
+.campo-atalho .aguardando { color: var(--azul-texto); font-size: 12.5px; font-weight: 600; }
+.atalho-erro { color: #f87171; font-size: 12px; padding: 0 0 10px; }
+.nota-atalhos { margin: 10px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--texto-3); }
+
+.overlay-painel h4.arrastavel { cursor: grab; user-select: none; touch-action: none; }
+.overlay-painel h4.arrastavel:active { cursor: grabbing; }
+.botao-organizar { border: 1px solid var(--borda-2); background: var(--cartao); color: var(--texto-2); border-radius: 7px; padding: 3px 10px; font: inherit; font-size: 11.5px; cursor: pointer; }
+.botao-organizar:hover { border-color: var(--azul); color: var(--texto); }
+
+/* Indicador fixo enquanto grava (janela própria, sem cliques) */
+.rec-indicador {
+  position: fixed; inset: 4px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: rgba(17, 19, 24, 0.82); border: 1px solid rgba(239, 68, 68, 0.45); border-radius: 999px;
+  color: #f3f4f6; font: 600 13px/1 'Instrument Sans Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.rec-ponto { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: rec-pisca 1.2s steps(2, start) infinite; }
+@keyframes rec-pisca { to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .rec-ponto { animation: none; } }
+.nota-dica { color: var(--texto-3, #6b7280); font-size: 11.5px; line-height: 1.35; max-width: 210px; }
+
+/* Cursor virtual: o cursor do Windows fica parado (o jogo o prende), então escondemos o real e desenhamos o nosso. */
+.overlay-raiz.sem-cursor, .overlay-raiz.sem-cursor * { cursor: none !important; }
+.cursor-virtual { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); will-change: transform; }

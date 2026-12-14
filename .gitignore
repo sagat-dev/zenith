@@ -1,0 +1,19 @@
+node_modules/
+out/
+dist/
+
+# saídas de teste (têm dados reais da biblioteca)
+autoteste/
+
+# notas internas de desenvolvimento (têm dados pessoais)
+CLAUDE.md
+
+# bancos, logs e segredos
+*.db
+*.db.bak
+*.log
+.env
+.env.*
+
+# opções de ícone descartadas
+assets/opcoes_icone/

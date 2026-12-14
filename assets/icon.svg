@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="fundo" cx="50%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#171B24"/>
+      <stop offset="1" stop-color="#0B0C0F"/>
+    </radialGradient>
+    <linearGradient id="lamina" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#93C5FD"/>
+      <stop offset="0.45" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="borda" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2C3140"/>
+      <stop offset="1" stop-color="#16181D"/>
+    </linearGradient>
+    <filter id="brilho" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feColorMatrix in="b" values="0 0 0 0 0.23  0 0 0 0 0.51  0 0 0 0 0.96  0 0 0 0.75 0"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#fundo)" stroke="url(#borda)" stroke-width="6"/>
+  <g filter="url(#brilho)">
+    <!-- Z em forma de lâmina: pontas afiadas nas extremidades -->
+    <path d="M100 132 H350 L378 160 L198 348 H412 L388 384 H134 L106 356 L286 168 H128 Z" fill="url(#lamina)"/>
+    <!-- estrela de quatro pontas no alto: o zênite -->
+    <path d="M388 62 L396 94 L428 102 L396 110 L388 142 L380 110 L348 102 L380 94 Z" fill="#DBEAFE"/>
+  </g>
+  <!-- fio de luz na borda superior da lâmina -->
+  <path d="M100 132 H350 L356 138 H118 Z" fill="#FFFFFF" opacity="0.35"/>
+</svg>
