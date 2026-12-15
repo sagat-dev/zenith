@@ -1,3 +1,4 @@
+import { CartaoAtualizacao } from '../components/Atualizacao'
 import { useEffect, useState, type ComponentType, type SVGProps } from 'react'
 import './contas.css'
 import * as I from '../components/Icones'
@@ -275,6 +276,7 @@ function Aparencia() {
   return (
     <div className="bloco">
       <h3><I.Estrela4 width={16} height={16} />Aparência e sistema</h3>
+      <CartaoAtualizacao />
       {erroPref && <div className="erro-form" role="alert">{erroPref}</div>}
       <Opcao pref={pref} mudar={mudar} chave="bandeja" titulo="Fechar vai para a bandeja" det="O Zenith continua contando o tempo de jogo; para sair de vez, use o ícone perto do relógio." />
       <Opcao pref={pref} mudar={mudar} chave="abreComWindows" titulo="Abrir junto com o Windows" det="Começa escondido na bandeja." />

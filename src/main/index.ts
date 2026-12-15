@@ -22,6 +22,7 @@ import { iniciarOverlay, registrarIpcOverlay } from './overlay'
 import { iniciarFps, registrarIpcFps } from './fps'
 import { registrarIpcObs } from './ipcObs'
 import { registrarIpcPerfil } from './ipcPerfil'
+import { iniciarAtualizador } from './atualizador'
 import { iniciarGravador, pararGravador } from './gravador/motor'
 import { abrirUri } from './abrirUri'
 
@@ -145,6 +146,7 @@ app.whenReady().then(async () => {
   registrarIpcFps()
   registrarIpcObs()
   registrarIpcPerfil(carregar)
+  iniciarAtualizador(!SEM_TRAVA)
   registrarProtocoloArte()
   // Modo interno: conecta a Steam no banco real sem abrir janela (chave só por variável de ambiente).
   if (CONECTAR_STEAM) {

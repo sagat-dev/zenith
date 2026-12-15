@@ -2,6 +2,7 @@ import type { ComponentType, SVGProps } from 'react'
 import * as I from './Icones'
 import { Capa } from './Base'
 import { AvatarPerfil, usePerfilMini } from './PerfilMini'
+import { AvisoAtualizacao } from './Atualizacao'
 import { ICONE_LOJA } from './IconesLojas'
 import { LOJAS, type Loja } from '../dados'
 import { formatarDuracao, useAgora, useProgressoSinc } from '../estado'
@@ -87,6 +88,7 @@ export function Lateral({ tela, ir, jogos, ativas, loja, setLoja, limparBusca, a
             <div className="prog"><i style={{ width: `${sinc.total ? (sinc.feitos / sinc.total) * 100 : 4}%` }} /></div>
           </div>
         )}
+        <AvisoAtualizacao />
         {ativas[0] && <JogandoAgora sessao={ativas[0]} jogo={jogos.find((j) => j.id === ativas[0].jogoId)} abrir={abrir} />}
         <button className={`perfil-lateral ${tela === 'perfil' ? 'ativo' : ''}`} aria-current={tela === 'perfil' ? 'page' : undefined} aria-label="Meu perfil" onClick={() => ir('perfil')}>
           <span className="avatar-pequeno"><AvatarPerfil src={perfil?.avatar} nome={perfil?.nome ?? '?'} /></span>

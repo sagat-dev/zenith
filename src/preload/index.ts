@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ItensVitrine, PerfilCompleto, PerfilMini, PerfilParcial } from '../compartilhado/perfilTipos'
-import type { AtalhosOverlay, DadosFps, EstadoFps, EstadoObs, Gravacao, ConquistaUI, EstadoContas, JogoUI, NotaUI, Pareamento, ProgressoSinc, ResultadoEnvioSteam, ResumoAtualizacao, ResumoConquistas, SessaoAtiva, SessaoUI, Status } from '../compartilhado/tipos'
+import type { AtalhosOverlay, DadosFps, EstadoFps, EstadoObs, Gravacao, ConquistaUI, EstadoAtualizacao, EstadoContas, JogoUI, NotaUI, Pareamento, ProgressoSinc, ResultadoEnvioSteam, ResumoAtualizacao, ResumoConquistas, SessaoAtiva, SessaoUI, Status } from '../compartilhado/tipos'
 
 function ouvir<T>(canal: string, cb: (dados: T) => void): () => void {
   const h = (_: unknown, dados: T) => cb(dados)
@@ -9,6 +9,13 @@ function ouvir<T>(canal: string, cb: (dados: T) => void): () => void {
 }
 
 const api = {
+  atualizacao: {
+    estado: (): Promise<EstadoAtualizacao> => ipcRenderer.invoke('atualizacao:estado'),
+    verificar: (): Promise<EstadoAtualizacao> => ipcRenderer.invoke('atualizacao:verificar'),
+    /** fecha o Zenith, instala em silêncio e abre de novo */
+    instalar: (): Promise<void> => ipcRenderer.invoke('atualizacao:instalar'),
+    aoMudar: (cb: (e: EstadoAtualizacao) => void) => ouvir('atualizacao:mudou', cb)
+  },
   obs: {
     estado: (): Promise<EstadoObs> => ipcRenderer.invoke('obs:estado'),
     /** liga o websocket no config do OBS (só com o OBS fechado; ação do usuário) */

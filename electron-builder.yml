@@ -25,6 +25,7 @@ win:
   icon: assets/icon.ico
   signAndEditExecutable: false
 nsis:
+  artifactName: Zenith-Setup-${version}.exe
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
@@ -36,3 +37,9 @@ nsis:
   uninstallerIcon: assets/icon.ico
 portable:
   artifactName: Zenith-portable-${version}.exe
+# Atualização automática: o app instalado lê latest.yml da última release do repo público.
+publish:
+  provider: github
+  owner: felipealbino-vibecoder
+  repo: zenith
+  releaseType: release

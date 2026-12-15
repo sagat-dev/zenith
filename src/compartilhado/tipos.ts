@@ -197,3 +197,18 @@ export interface EstadoFps {
   /** o helper está rodando e o HUD aparece agora */
   rodando: boolean
 }
+
+/** Atualização automática pelo GitHub (main/atualizador.ts). */
+export type FaseAtualizacao = 'desligado' | 'verificando' | 'atual' | 'baixando' | 'pronta' | 'erro'
+export interface EstadoAtualizacao {
+  fase: FaseAtualizacao
+  atual: string
+  nova?: string
+  progresso?: number
+  erro?: string
+  /** por que está desligado (dev/portátil/teste) */
+  motivo?: string
+  verificadoEm?: number
+  /** itens das notas da release nova (texto puro, já sem HTML) */
+  notas?: string[]
+}

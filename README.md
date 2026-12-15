@@ -12,7 +12,7 @@ Steam, Epic, GOG, Xbox, EA, Ubisoft, Rockstar e Minecraft numa biblioteca única
 ![Electron](https://img.shields.io/badge/Electron-33-47848F?style=flat-square)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-8a91a0?style=flat-square)](LICENSE)
 
-[**Baixar o instalador**](https://github.com/felipealbino-vibecoder/zenith/releases/latest) · [Recursos](#recursos) · [Como usar](#como-usar) · [Desenvolvimento](#desenvolvimento)
+[**Baixar o instalador**](https://github.com/felipealbino-vibecoder/zenith/releases/latest) · [Novidades](CHANGELOG.md) · [Recursos](#recursos) · [Como usar](#como-usar) · [Desenvolvimento](#desenvolvimento)
 
 <img src="docs/img/biblioteca.png" alt="Biblioteca do Zenith com capas de jogos de várias lojas" width="100%">
 
@@ -62,11 +62,12 @@ Steam, Epic, GOG, Xbox, EA, Ubisoft, Rockstar e Minecraft numa biblioteca única
 ### Sistema
 - Janela sem moldura, com botões próprios e tema escuro.
 - Fica na bandeja quando fechado e pode abrir com o Windows.
+- Se atualiza sozinho pelas releases deste repositório (versão instalada).
 - Contas guardadas criptografadas pelo próprio Windows (DPAPI). Nenhum dado sai do seu PC além das chamadas às lojas.
 
 ## Como usar
 
-1. Baixe o **`Zenith-Setup-0.2.0.exe`** (instalador) ou o **`Zenith-portable-0.2.0.exe`** (sem instalar) na [página de releases](https://github.com/felipealbino-vibecoder/zenith/releases/latest).
+1. Baixe o **`Zenith-Setup-<versão>.exe`** na [página de releases](https://github.com/felipealbino-vibecoder/zenith/releases/latest). É o recomendado, porque ele **se atualiza sozinho**. Se não quiser instalar, existe o `Zenith-portable-<versão>.exe`, que precisa ser baixado de novo a cada versão.
 2. O executável não é assinado, então o Windows SmartScreen pode avisar na primeira vez: clique em **Mais informações → Executar assim mesmo**.
 3. Os jogos instalados aparecem sozinhos. Para trazer a biblioteca inteira, conquistas e horas, abra **Contas e ajustes** e conecte as lojas:
 
@@ -78,7 +79,7 @@ Steam, Epic, GOG, Xbox, EA, Ubisoft, Rockstar e Minecraft numa biblioteca única
 | Xbox | App próprio no Azure (passo a passo dentro do Zenith) | Jogos, horas, conquistas e gamerscore |
 | EA, Ubisoft, Rockstar, Modrinth | Nada | Jogos instalados |
 
-4. Para gravar, o Zenith usa o ffmpeg do sistema ou baixa um na primeira gravação.
+4. Para gravar, o Zenith usa o ffmpeg do sistema ou baixa um na primeira gravação.. **Atualizações:** o Zenith instalado confere o GitHub ao abrir e a cada 6 horas e baixa a versão nova em segundo plano. Quando ela fica pronta, aparece um aviso no rodapé da lateral: um clique reinicia já atualizado. Se você não clicar, ela entra sozinha da próxima vez que sair do Zenith. O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
 
 ## Atalhos
 
