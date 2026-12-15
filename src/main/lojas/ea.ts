@@ -4,7 +4,7 @@ import { readdir } from 'fs/promises'
 import { join, normalize, basename, isAbsolute } from 'path'
 import type { Detector, JogoDetectado } from './tipos'
 import { idJogo } from './tipos'
-import { existe, lerRegistro, lerTexto, ErroFonte } from './util'
+import { CHAVES_UNINSTALL, desinstalarPelaPasta, existe, lerRegistro, lerTexto, ErroFonte } from './util'
 
 export interface InstallerDataEa {
   titulo?: string
@@ -113,6 +113,7 @@ export const detectorEa: Detector = {
   async detectar(): Promise<JogoDetectado[]> {
     try {
       const jogos = new Map<string, JogoDetectado>()
+      const uninstall = await Promise.all(CHAVES_UNINSTALL.map((c) => lerRegistro(c, true)))
       for (const pasta of await pastasCandidatas()) {
         try {
           const xml = await lerTexto(join(pasta, '__Installer', 'installerdata.xml'))
@@ -129,7 +130,7 @@ export const detectorEa: Detector = {
           if (dados.contentIds[0]) lancar = { tipo: 'uri', uri: `origin2://game/launch?offerIds=${dados.contentIds[0]}` }
           else if (exe) lancar = { tipo: 'exe', caminho: exe, pasta }
           const id = idJogo('ea', idNaLoja)
-          if (!jogos.has(id)) jogos.set(id, { id, loja: 'ea', idNaLoja, nome, instalado: true, pasta, exe, lancar })
+          if (!jogos.has(id)) jogos.set(id, { id, loja: 'ea', idNaLoja, nome, instalado: true, pasta, exe, lancar, desinstalar: desinstalarPelaPasta(uninstall, pasta) })
         } catch {
           /* ignora a pasta com problema */
         }

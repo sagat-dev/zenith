@@ -573,7 +573,7 @@ h1, h2, .kpi b { font-family: var(--fonte-titulo); }
 .marca-status.completo { color: var(--ouro); border-color: rgba(245,196,81,.35); }
 
 /* foco visível para teclado (botões, estrelas, itens com role) */
-button:focus-visible, [role="button"]:focus-visible, h1[tabindex]:focus-visible, .link:focus-visible { outline: 2px solid var(--azul, var(--azul)); outline-offset: 2px; }
+button:focus-visible, [role="button"]:focus-visible, h1[tabindex]:focus-visible, .link:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
 .capa-botao:focus-visible { outline: none; }
 .capa-wrap .play:focus-visible { outline-offset: 3px; opacity: 1; transform: none; }
 .cartao-jogo:has(:focus-visible) .play { opacity: 1; transform: none; }
@@ -681,3 +681,7 @@ img.icone-conq { object-fit: cover; }
 .barras-h .linha.loja .nome-loja em { font-style: normal; font-size: 11.5px; color: var(--texto-3); }
 .barras-h .linha.loja.sem-horas .nome-loja { color: var(--texto-2); }
 .barras-h .linha.loja.sem-horas b { color: var(--texto-3); font-weight: 500; font-size: 12px; }
+
+/* Estados vazios e carregamento */
+.vazio-texto { color: var(--texto-3); font-size: 13px; padding: 14px 4px; margin: 0; }
+.cartao-esqueleto { aspect-ratio: 2 / 3; background: var(--cartao); border: 1px solid var(--borda); border-radius: 6px; opacity: 0.55; }

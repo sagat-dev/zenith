@@ -7,6 +7,8 @@ export type ComoLancar =
   | { tipo: 'uri'; uri: string } // abre com shell.openExternal (steam://, com.epicgames.launcher://, uplay://, goggalaxy://...)
   | { tipo: 'exe'; caminho: string; args?: string[]; pasta?: string } // executa direto (desanexado)
   | { tipo: 'aumid'; aumid: string } // app da Microsoft Store/Xbox: explorer.exe shell:AppsFolder\<AUMID>
+  | { tipo: 'cmd'; linha: string } // linha de UninstallString do registro (exe entre aspas + argumentos); só para desinstalar
+  | { tipo: 'appx'; pfn: string } // pacote MSIX/Appx a remover (PackageFamilyName); só para desinstalar
 
 export interface JogoDetectado {
   /** chave única e estável: `${loja}:${idNaLoja}` */
@@ -21,6 +23,8 @@ export interface JogoDetectado {
   /** executável principal, se a loja informar */
   exe?: string
   lancar?: ComoLancar
+  /** como desinstalar pela loja/desinstalador do jogo (só quando instalado e a loja sabe) */
+  desinstalar?: ComoLancar
   /** appid da Steam quando conhecido (arte da CDN). Para jogos fora da Steam, o resolvedor de arte tenta achar. */
   steamAppId?: number
   /** bytes no disco, se a loja informar */

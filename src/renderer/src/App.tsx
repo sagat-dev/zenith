@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BarraTitulo } from './components/Base'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Lateral, type Tela } from './components/Lateral'
 import { Biblioteca } from './telas/Biblioteca'
 import { PaginaJogo } from './telas/Jogo'
@@ -7,13 +8,14 @@ import { Estatisticas } from './telas/Outras'
 import { Levar } from './telas/Levar'
 import { Conquistas } from './telas/Conquistas'
 import { Contas } from './telas/Contas'
+import { Perfil } from './telas/Perfil'
 import { useBiblioteca, useSessoesAtivas } from './estado'
 import type { Loja } from './dados'
 import type { JogoUI } from '../../compartilhado/tipos'
 
 const VAZIO: JogoUI[] = []
 
-const TELAS: Tela[] = ['biblioteca', 'jogo', 'conquistas', 'estatisticas', 'contas', 'sincronizar']
+const TELAS: Tela[] = ['biblioteca', 'jogo', 'conquistas', 'estatisticas', 'contas', 'sincronizar', 'perfil']
 
 // A janela é destruída ao ir para a bandeja (economia de RAM): ao recriar, o main abre com #voltar
 // e a tela volta para a última. Ao abrir o app do zero começa na Biblioteca.
@@ -72,8 +74,10 @@ export function App() {
     setBusca(t)
     if (t && rota.tela !== 'biblioteca') ir('biblioteca')
   }
-  // No autoteste a tela "jogo" vem sem id: mostra o jogo mais recente.
-  const idJogo = rota.jogo ?? jogos?.find((j) => !j.oculto && (rota.tela !== 'sincronizar' || j.loja !== 'steam'))?.id
+  // Só no autoteste (o main marca a janela) a tela "jogo" vem sem id e mostra o jogo mais recente; fora dele, sem id = não encontrado.
+  const emAutoteste = !!(window as { __zenithAutoteste?: boolean }).__zenithAutoteste
+  const idJogo = rota.jogo ?? (emAutoteste ? jogos?.find((j) => !j.oculto && (rota.tela !== 'sincronizar' || j.loja !== 'steam'))?.id : undefined)
+  const semJogo = (rota.tela === 'jogo' || rota.tela === 'sincronizar') && !idJogo && jogos !== null
   const lista = jogos ?? VAZIO
 
   return (
@@ -81,16 +85,28 @@ export function App() {
       <BarraTitulo />
       <div className="corpo">
         <Lateral tela={rota.tela} ir={ir} jogos={lista} ativas={ativas} loja={loja} setLoja={setLoja} limparBusca={() => setBusca('')} abrir={abrir} />
+        <ErrorBoundary key={rota.tela + (rota.jogo ?? '')}>
         <main className="conteudo" key={rota.tela + (rota.jogo ?? '')}>
+          {semJogo && (
+            <div className="pagina">
+              <div className="vazio">
+                <b>Jogo não encontrado</b>
+                <span>O link não aponta para nenhum jogo da biblioteca.</span>
+                <button className="botao primario" style={{ marginTop: 6 }} onClick={() => ir('biblioteca')}>Ir para a Biblioteca</button>
+              </div>
+            </div>
+          )}
           {rota.tela === 'biblioteca' && <Biblioteca jogos={jogos} ativas={ativas} loja={loja} busca={busca} setBusca={buscar} abrir={abrir} />}
-          {rota.tela === 'jogo' && jogos !== null && (
+          {rota.tela === 'jogo' && jogos !== null && !semJogo && (
             <PaginaJogo jogo={lista.find((j) => j.id === idJogo)} ativas={ativas} voltar={() => ir('biblioteca')} sincronizar={() => (location.hash = `sincronizar/${encodeURIComponent(idJogo ?? '')}`)} />
           )}
           {rota.tela === 'conquistas' && <Conquistas jogos={lista} abrir={abrir} irContas={() => ir('contas')} />}
           {rota.tela === 'estatisticas' && <Estatisticas jogos={lista} />}
           {rota.tela === 'contas' && <Contas />}
-          {rota.tela === 'sincronizar' && jogos !== null && <Levar jogo={lista.find((j) => j.id === idJogo)} voltar={() => abrir(idJogo ?? '')} />}
+          {rota.tela === 'perfil' && <Perfil jogos={lista} />}
+          {rota.tela === 'sincronizar' && jogos !== null && !semJogo && <Levar jogo={lista.find((j) => j.id === idJogo)} voltar={() => abrir(idJogo ?? '')} />}
         </main>
+        </ErrorBoundary>
       </div>
     </div>
   )

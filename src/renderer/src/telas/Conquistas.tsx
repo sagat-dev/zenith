@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
 import * as I from '../components/Icones'
 import { Capa, Progresso, Selo } from '../components/Base'
-import { api, plural } from '../estado'
+import { api, plural, useIpc } from '../estado'
 import { ICONE_LOJA } from '../components/IconesLojas'
 import { LOJAS } from '../dados'
 import './estatisticas.css'
@@ -68,10 +67,7 @@ export function LinhaConquista({ c, jogoNome, abrir }: { c: ConquistaUI; jogoNom
 }
 
 export function Conquistas({ jogos, abrir, irContas }: { jogos: JogoUI[]; abrir: (id: string) => void; irContas: () => void }) {
-  const [resumo, setResumo] = useState<ResumoConquistas | null>(null)
-  useEffect(() => {
-    api()?.conquistas.resumo().then(setResumo)
-  }, [jogos])
+  const { dados: resumo, erro } = useIpc<ResumoConquistas>(() => api()?.conquistas.resumo(), [jogos])
 
   const comConq = jogos.filter((j) => !j.oculto && (j.conqTotal ?? 0) > 0)
   if (resumo && resumo.total === 0) {
@@ -95,6 +91,7 @@ export function Conquistas({ jogos, abrir, irContas }: { jogos: JogoUI[]; abrir:
   return (
     <div className="pagina">
       <div className="cabecalho"><div><h1>Conquistas</h1><p>Todas as lojas num lugar só, com a origem de cada uma.</p></div></div>
+      {erro && <div className="aviso-caixa erro" role="alert"><I.Info /><div>Não consegui ler as conquistas: {erro}</div></div>}
       <div className="resumo-topo">
         <div className="kpi destaque"><small>Desbloqueadas</small><b>{resumo?.feitas ?? '–'}<span>/ {resumo?.total ?? '–'}</span></b><div className="rodape-kpi">{pctTotal}% de tudo · {plural(comConq.length, 'jogo', 'jogos')}</div></div>
         <div className="kpi"><small>Jogos 100%</small><b>{resumo?.jogos100.length ?? 0}</b><div className="rodape-kpi" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{resumo?.jogos100.map((j) => j.nome).join(', ') || 'nenhum ainda'}</div></div>
@@ -104,6 +101,7 @@ export function Conquistas({ jogos, abrir, irContas }: { jogos: JogoUI[]; abrir:
       <div className="grade-2">
         <div className="bloco">
           <h3>Mais perto de 100%<span className="extra">{plural(perto.length, 'jogo', 'jogos')}</span></h3>
+          {perto.length === 0 && <p className="vazio-texto">Nenhum jogo começado e incompleto por enquanto.</p>}
           {perto.slice(0, 40).map((j) => {
             const pct = (j.conqFeitas! / j.conqTotal!) * 100
             const Ic = ICONE_LOJA[j.loja]
@@ -122,6 +120,7 @@ export function Conquistas({ jogos, abrir, irContas }: { jogos: JogoUI[]; abrir:
         </div>
         <div className="bloco">
           <h3>Recentes</h3>
+          {resumo && resumo.recentes.length === 0 && <p className="vazio-texto">Nenhuma conquista recente.</p>}
           {resumo?.recentes.map((c) => <LinhaConquista key={c.jogoId + c.apiNome} c={c} jogoNome={c.jogoNome} abrir={() => abrir(c.jogoId)} />)}
         </div>
       </div>

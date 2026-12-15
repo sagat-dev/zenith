@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ItensVitrine, PerfilCompleto, PerfilMini, PerfilParcial } from '../compartilhado/perfilTipos'
 import type { AtalhosOverlay, DadosFps, EstadoFps, EstadoObs, Gravacao, ConquistaUI, EstadoContas, JogoUI, NotaUI, Pareamento, ProgressoSinc, ResultadoEnvioSteam, ResumoAtualizacao, ResumoConquistas, SessaoAtiva, SessaoUI, Status } from '../compartilhado/tipos'
 
 function ouvir<T>(canal: string, cb: (dados: T) => void): () => void {
@@ -70,6 +71,7 @@ const api = {
   jogo: {
     lancar: (id: string): Promise<{ ok: boolean; erro?: string }> => ipcRenderer.invoke('jogo:lancar', id),
     instalar: (id: string): Promise<{ ok: boolean; erro?: string }> => ipcRenderer.invoke('jogo:instalar', id),
+    desinstalar: (id: string): Promise<{ ok: boolean; erro?: string; cancelado?: boolean }> => ipcRenderer.invoke('jogo:desinstalar', id),
     abrirPasta: (id: string): Promise<boolean> => ipcRenderer.invoke('jogo:abrirPasta', id),
     trocarCapa: (id: string, remover?: boolean): Promise<boolean> => ipcRenderer.invoke('jogo:trocarCapa', id, remover),
     alterar: (id: string, campos: { status?: Status; nota?: number | null; oculto?: boolean; nome?: string }): Promise<void> =>
@@ -101,6 +103,18 @@ const api = {
     sincronizar: (): Promise<unknown> => ipcRenderer.invoke('contas:sincronizar'),
     aoMudar: (cb: () => void) => ouvir('contas:mudou', cb),
     aoProgresso: (cb: (p: ProgressoSinc) => void) => ouvir('contas:progresso', cb)
+  },
+  perfil: {
+    ler: (): Promise<PerfilCompleto> => ipcRenderer.invoke('perfil:ler'),
+    /** só nome e avatar (lateral) */
+    mini: (): Promise<PerfilMini> => ipcRenderer.invoke('perfil:mini'),
+    salvar: (parcial: PerfilParcial): Promise<{ ok: boolean; erro?: string }> => ipcRenderer.invoke('perfil:salvar', parcial),
+    escolherImagem: (tipo: 'avatar' | 'banner'): Promise<{ ok: boolean; mudou: boolean; erro?: string }> => ipcRenderer.invoke('perfil:escolherImagem', tipo),
+    buscarItensVitrine: (): Promise<ItensVitrine> => ipcRenderer.invoke('perfil:buscarItensVitrine'),
+    /** gera o cartão (PNG em Imagens\Zenith + área de transferência) */
+    cartao: (): Promise<{ ok: boolean; arquivo?: string; erro?: string }> => ipcRenderer.invoke('perfil:cartao'),
+    abrirPastaCartoes: (): Promise<void> => ipcRenderer.invoke('perfil:abrirPastaCartoes'),
+    aoMudar: (cb: () => void) => ouvir('perfil:mudou', cb)
   },
   notas: {
     listar: (id: string): Promise<NotaUI[]> => ipcRenderer.invoke('notas:listar', id),

@@ -26,6 +26,7 @@ Steam, Epic, GOG, Xbox, EA, Ubisoft, Rockstar e Minecraft numa biblioteca única
 - Capas e banners vêm das próprias lojas. Dá para trocar qualquer capa por uma imagem sua.
 - Filtros por status (jogando, backlog, zerado, 100%), instalados ou não, e ordem por recentes, A–Z, horas ou conquistas.
 - Ports e emuladores entram à mão: basta escolher o `.exe`.
+- **Desinstalar** pela página do jogo: o Zenith chama o desinstalador da própria loja (Steam, Epic, GOG, Xbox, EA, Ubisoft, Rockstar), sempre com confirmação.
 
 ### Conquistas e horas
 - Conquistas da Steam, Xbox e GOG numa tela só, com o selo da loja de origem e a raridade global.
@@ -33,6 +34,11 @@ Steam, Epic, GOG, Xbox, EA, Ubisoft, Rockstar e Minecraft numa biblioteca única
 - **Levar conquistas para a Steam**: pareia as conquistas de outra loja (ou de uma checklist manual) com as da Steam e envia só as que você confirmar, uma a uma.
 
 <img src="docs/img/jogo.png" alt="Página de um jogo com conquistas, resumo e análise" width="100%">
+
+### Meu perfil
+- Nome, frase, avatar e banner, jogo favorito e uma vitrine com até 6 conquistas ou jogos.
+- Números da conta inteira: horas, jogos, jogos a 100%, conquistas, conquista mais rara e sequência de dias jogados.
+- **Gerar cartão**: cria uma imagem do perfil (sem gamertag nem IDs), copia para a área de transferência e salva em `Imagens\Zenith`.
 
 ### Anotações e análise
 - Status, nota de 0 a 10, resenha e anotações marcadas com a hora da sessão.
@@ -60,7 +66,7 @@ Steam, Epic, GOG, Xbox, EA, Ubisoft, Rockstar e Minecraft numa biblioteca única
 
 ## Como usar
 
-1. Baixe o **`Zenith Setup 0.1.0.exe`** (instalador) ou o **`Zenith-portable-0.1.0.exe`** (sem instalar) na [página de releases](https://github.com/felipealbino-vibecoder/zenith/releases/latest).
+1. Baixe o **`Zenith-Setup-0.2.0.exe`** (instalador) ou o **`Zenith-portable-0.2.0.exe`** (sem instalar) na [página de releases](https://github.com/felipealbino-vibecoder/zenith/releases/latest).
 2. O executável não é assinado, então o Windows SmartScreen pode avisar na primeira vez: clique em **Mais informações → Executar assim mesmo**.
 3. Os jogos instalados aparecem sozinhos. Para trazer a biblioteca inteira, conquistas e horas, abra **Contas e ajustes** e conecte as lojas:
 

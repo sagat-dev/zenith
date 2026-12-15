@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import * as I from '../components/Icones'
-import { Capa, Selo, Toast } from '../components/Base'
+import { Capa, Progresso, Selo, Toast } from '../components/Base'
 import { LOJAS, STATUS, type Status } from '../dados'
 import { api, dataCurta, formatarDuracao, formatarMinutos, quandoFoi, useAgora, useAviso } from '../estado'
 import type { ConquistaUI, JogoUI, NotaUI, SessaoAtiva, SessaoUI } from '../../../compartilhado/tipos'
-import { Progresso } from '../components/Base'
 import { GaleriaGravacoes } from '../components/GaleriaGravacoes'
 import { IconeConquistaReal } from './Conquistas'
 import './jogo.css'
@@ -79,23 +78,41 @@ export function PaginaJogo({ jogo, ativas, voltar, sincronizar }: Props) {
   const semInstalador = jogo.loja === 'xbox' && !jogo.instalado && !jogo.podeInstalar
 
   async function jogar() {
-    if (!jogo!.instalado) {
-      if (!jogo!.podeInstalar) return setAviso(`Não está instalado. Instale pela ${LOJAS[jogo!.loja].nome}.`)
-      const r = await api()?.jogo.instalar(jogo!.id)
-      return setAviso(r?.ok ? `A ${LOJAS[jogo!.loja].nome} vai abrir para instalar. Quando terminar, o botão vira "Jogar".` : `Não consegui: ${r?.erro ?? 'erro desconhecido'}`)
+    try {
+      if (!jogo!.instalado) {
+        if (!jogo!.podeInstalar) return setAviso(`Não está instalado. Instale pela ${LOJAS[jogo!.loja].nome}.`)
+        const r = await api()?.jogo.instalar(jogo!.id)
+        return setAviso(r?.ok ? `A ${LOJAS[jogo!.loja].nome} vai abrir para instalar. Quando terminar, o botão vira "Jogar".` : `Não consegui: ${r?.erro ?? 'erro desconhecido'}`)
+      }
+      const r = await api()?.jogo.lancar(jogo!.id)
+      setAviso(r?.ok ? `Abrindo ${jogo!.nome}…` : `Não consegui abrir: ${r?.erro ?? 'erro desconhecido'}`)
+    } catch (e) {
+      setAviso(`Não consegui: ${mensagemErro(e)}`)
     }
-    const r = await api()?.jogo.lancar(jogo!.id)
-    setAviso(r?.ok ? `Abrindo ${jogo!.nome}…` : `Não consegui abrir: ${r?.erro ?? 'erro desconhecido'}`)
+  }
+
+  async function desinstalar() {
+    try {
+      const r = await api()?.jogo.desinstalar(jogo!.id)
+      if (!r || r.cancelado) return
+      setAviso(r.ok ? `Desinstalação de ${jogo!.nome} iniciada. Quando terminar, ele aparece como não instalado.` : `Não consegui desinstalar: ${r.erro ?? 'erro desconhecido'}`)
+    } catch (e) {
+      setAviso(`Não consegui desinstalar: ${mensagemErro(e)}`)
+    }
   }
 
   async function salvarNota() {
     if (!texto.trim()) return
-    await api()?.notas.adicionar(jogo!.id, texto)
-    setTexto('')
+    try {
+      await api()?.notas.adicionar(jogo!.id, texto)
+      setTexto('')
+    } catch (e) {
+      setAviso(`Não consegui salvar a anotação: ${mensagemErro(e)}`)
+    }
   }
 
   return (
-    <div style={{ animation: 'entrar 180ms both' }}>
+    <div>
       <div className="heroi">
         <Capa jogo={jogo} tipo="heroi" />
         <div className="info">
@@ -147,6 +164,9 @@ export function PaginaJogo({ jogo, ativas, voltar, sincronizar }: Props) {
               <button className="botao-icone" aria-label="Voltar à capa da loja" title="Voltar à capa da loja" onClick={() => api()?.jogo.trocarCapa(jogo.id, true)}><I.Fechar width={12} height={12} /></button>
             )}
             {jogo.pasta && <button className="botao-icone" aria-label="Abrir pasta do jogo" title="Abrir pasta do jogo" onClick={() => api()?.jogo.abrirPasta(jogo.id)}><I.Pasta /></button>}
+            {jogo.podeDesinstalar && !ativa && (
+              <button className="botao-icone" aria-label="Desinstalar o jogo" title="Desinstalar o jogo" onClick={desinstalar}><I.Lixeira /></button>
+            )}
             <button
               className="botao-icone"
               aria-label={jogo.oculto ? 'Mostrar na biblioteca de novo' : jogo.manual ? 'Remover da biblioteca' : 'Ocultar da biblioteca'}
@@ -218,7 +238,7 @@ export function PaginaJogo({ jogo, ativas, voltar, sincronizar }: Props) {
                     ? jogo.possuido
                       ? atualizandoConq ? 'Buscando na Steam…' : 'Este jogo não tem conquistas na Steam, ou ainda não foram buscadas (clique no ↻).'
                       : 'Conecte a Steam em Contas e ajustes para ver as conquistas deste jogo.'
-                    : `As conquistas da ${LOJAS[jogo.loja].nome} chegam na próxima etapa (Xbox, Epic e GOG).`}
+                    : textoSemConquistas(jogo.loja)}
                 </span>
               </div>
             ) : (
@@ -364,6 +384,18 @@ export function PaginaJogo({ jogo, ativas, voltar, sincronizar }: Props) {
 }
 
 const LIMITE_BLOQUEADAS = 8
+
+/** Erro do IPC sem o prefixo "Error invoking remote method ...". */
+function mensagemErro(e: unknown): string {
+  return e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : 'erro desconhecido'
+}
+
+function textoSemConquistas(loja: JogoUI['loja']): string {
+  if (loja === 'epic') return 'A Epic não libera as conquistas para outros apps.'
+  if (loja === 'rockstar') return 'A Rockstar não tem como ler as conquistas.'
+  if (loja === 'xbox' || loja === 'gog') return 'Este jogo não tem conquistas, ou elas ainda não foram buscadas.'
+  return 'Esta loja não tem conquistas.'
+}
 
 /** Cronômetro da sessão ao vivo: só este pedaço re-renderiza a cada segundo, não a página inteira. */
 function TempoSessao({ inicio }: { inicio: number }) {

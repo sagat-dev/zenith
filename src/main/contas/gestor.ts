@@ -6,6 +6,7 @@ import { contaSteamLocal } from '../lojas/steam'
 import { BrowserWindow, session } from 'electron'
 import { abrirLogin, textoDaPagina } from './login'
 import { registrar } from '../log'
+import type { EstadoContas, ProgressoSinc } from '../../compartilhado/tipos'
 import { URL_LOGIN_EPIC, codigoDaPaginaEpic, renovarEpic, sincronizarBibliotecaEpic, trocarCodigoEpic, type TokensEpic } from './epic'
 import { REDIRECT_XBOX, codigoDaUrlXbox, renovarXbox, sincronizarBibliotecaXbox, sincronizarConquistasXbox, trocarCodigoXbox, urlLoginXbox, type TokensXbox } from './xbox'
 import { URL_LOGIN_GOG, codigoDaUrlGog, renovarGog, sincronizarBibliotecaGog, sincronizarConquistasGog, trocarCodigoGog, type TokensGog } from './gog'
@@ -158,7 +159,6 @@ export function ultimaSincContas(): number {
 }
 
 export const algumaConta = () => !!(credSteam() || lerTokens('epic') || lerTokens('gog') || lerTokens('xbox'))
-import type { EstadoContas, ProgressoSinc } from '../../compartilhado/tipos'
 
 export function credSteam(): CredSteam | null {
   const chave = lerSegredo('steam:chave')
@@ -237,12 +237,14 @@ export function sincronizarContas(op: { jogoIds?: string[]; forcar?: boolean; lo
     const erros: string[] = []
     const c = usar('steam') ? credSteam() : null
     let jogosConq = 0
+    let erroSteam = false
     if (!op.jogoIds) {
       if (c) {
         op.aoProgresso?.({ etapa: 'biblioteca', feitos: 0, total: 1, loja: 'steam' })
         try {
           await sincronizarBibliotecaSteam(c)
         } catch (e) {
+          erroSteam = true
           erros.push(String((e as Error).message ?? e))
         }
       }
@@ -281,7 +283,7 @@ export function sincronizarContas(op: { jogoIds?: string[]; forcar?: boolean; lo
       })
       erros.push(...r.erros)
       jogosConq += r.jogos
-      if (!op.jogoIds) definirAjuste('steam:ultima_sinc', String(Date.now()))
+      if (!op.jogoIds && !erroSteam && r.erros.length === 0) definirAjuste('steam:ultima_sinc', String(Date.now()))
     }
     try {
       const idsGog = op.jogoIds?.filter((id) => id.startsWith('gog:'))
@@ -318,7 +320,7 @@ export function sincronizarContas(op: { jogoIds?: string[]; forcar?: boolean; lo
   })()
   if (!op.jogoIds) {
     emAndamento = tarefa
-    tarefa.finally(() => (emAndamento = null))
+    tarefa.catch(() => undefined).finally(() => (emAndamento = null))
   }
   return tarefa
 }

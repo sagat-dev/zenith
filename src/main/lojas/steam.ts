@@ -130,6 +130,7 @@ export const detectorSteam: Detector = {
             nome,
             instalado: true,
             lancar: { tipo: 'uri', uri: `steam://rungameid/${appid}` },
+            desinstalar: { tipo: 'uri', uri: `steam://uninstall/${appid}` },
             steamAppId: Number(appid)
           }
           if (estado.installdir) jogo.pasta = join(dirApps, 'common', String(estado.installdir))

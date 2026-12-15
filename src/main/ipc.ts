@@ -12,7 +12,7 @@ import { extname, join } from 'path'
 import { apagarArquivoCapa, pastaCapas } from './capas'
 import { basename } from 'path'
 import { adicionarManual, alterarJogo, atualizarBiblioteca, listarJogos, removerManual } from './biblioteca'
-import { abrirPasta, instalarJogo, lancarJogo } from './lancador'
+import { abrirPasta, desinstalarJogo, instalarJogo, lancarJogo } from './lancador'
 import { conquistasDoJogo, resumoConquistas } from './conquistas'
 import { conectarXbox, conectarLoja, conectarSteam, desconectarLoja, desconectarSteam, estadoContas, sincronizarContas } from './contas/gestor'
 import { resolverArtes } from './arte'
@@ -21,6 +21,9 @@ import { ajuste, consultar, definirAjuste, executar } from './banco'
 import { lerPossuidosXbox } from './contas/xbox'
 import type { NotaUI, SessaoUI, Status } from '../compartilhado/tipos'
 
+const NOMES_LOJA: Record<string, string> = {
+  steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox', ea: 'EA', ubisoft: 'Ubisoft', rockstar: 'Rockstar', modrinth: 'Modrinth', port: 'Zenith'
+}
 const JANELA_AVISO_MS = 500
 const avisoBiblioteca = { ultimo: 0, timer: null as NodeJS.Timeout | null }
 
@@ -54,18 +57,26 @@ function avisarTodos(canal: string, dados?: unknown): void {
 
 const TIMEOUT_ATUALIZAR_MS = 90_000
 let atualizando: Promise<unknown> | null = null
+/** Conta as rodadas: quando o prazo estoura, a geração muda e o que a rodada antiga ainda produzir é descartado. */
+let geracao = 0
 
 /** Detecta as lojas; depois busca as artes que faltam em segundo plano e avisa a interface (só se algo mudou). */
 export function atualizarTudo(op: OpcoesAtualizacao = {}) {
   if (atualizando) return atualizando
   atualizando = (async () => {
     let timer: NodeJS.Timeout | undefined
+    const minha = ++geracao
+    const vencida = (): boolean => minha !== geracao
     // Prazo global: se algum detector travar, `atualizando` não pode ficar preso para sempre.
     const limite = new Promise<never>((_, falha) => {
-      timer = setTimeout(() => falha(new Error('a detecção das lojas passou do prazo')), TIMEOUT_ATUALIZAR_MS)
+      timer = setTimeout(() => {
+        geracao++ // a rodada antiga continua rodando, mas o resultado dela não vale mais
+        falha(new Error('a detecção das lojas passou do prazo'))
+      }, TIMEOUT_ATUALIZAR_MS)
     })
     try {
-      const resumo = await Promise.race([atualizarBiblioteca(op), limite])
+      const resumo = await Promise.race([atualizarBiblioteca({ ...op, vencida }), limite])
+      if (vencida()) return { ...resumo, mudou: false }
       recarregarPastas()
       if (resumo.mudou) avisarTodos('biblioteca:mudou')
       resolverArtes()
@@ -109,6 +120,26 @@ export function sincronizarComAviso(op: { jogoIds?: string[]; forcar?: boolean; 
 
 export function registrarIpc(): void {
   ipcMain.handle('jogo:instalar', (_e, id: string) => instalarJogo(id))
+  ipcMain.handle('jogo:desinstalar', async (e, id: string) => {
+    const j = consultar<{ nome: string; loja: string; desinstalar: string | null }>('SELECT nome, loja, desinstalar FROM jogos WHERE id = ?', [id])[0]
+    if (!j?.desinstalar) return { ok: false, erro: 'O Zenith ainda não sabe desinstalar este jogo.' }
+    const loja = NOMES_LOJA[j.loja] ?? j.loja
+    const doLauncher = /"tipo":"uri"/.test(j.desinstalar) // Steam/Epic: a própria loja pede a confirmação
+    const opcoes = {
+      type: 'warning' as const,
+      title: 'Desinstalar jogo',
+      message: `Desinstalar ${j.nome}?`,
+      detail: doLauncher ? `A ${loja} vai abrir e pedir a confirmação.` : 'O desinstalador do jogo vai abrir.',
+      buttons: ['Desinstalar', 'Cancelar'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true
+    }
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const r = win ? await dialog.showMessageBox(win, opcoes) : await dialog.showMessageBox(opcoes)
+    if (r.response !== 0) return { ok: false, cancelado: true }
+    return desinstalarJogo(id, { sessoes: sessoesAtivas, atualizar: () => atualizarTudo() })
+  })
   ipcMain.handle('conquistas:doJogo', (_e, id: string) => conquistasDoJogo(id))
   ipcMain.handle('conquistas:resumo', () => resumoConquistas())
   ipcMain.handle('conquistas:atualizarJogo', (_e, id: string) => sincronizarComAviso({ jogoIds: [id], forcar: true }))

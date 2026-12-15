@@ -2,7 +2,7 @@
 import { join } from 'path'
 import type { ComoLancar, Detector, JogoDetectado } from './tipos'
 import { idJogo } from './tipos'
-import { existe, lerRegistro, lerTexto, type ValoresRegistro, ErroFonte } from './util'
+import { desinstalarPorLinha, existe, lerRegistro, lerTexto, type ValoresRegistro, ErroFonte } from './util'
 
 const RAIZES = ['HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games', 'HKLM\\SOFTWARE\\GOG.com\\Games']
 const CHAVE_GALAXY = 'HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\GalaxyClient\\paths'
@@ -52,6 +52,8 @@ export async function jogoGogDeRegistro(v: ValoresRegistro, galaxy: string | nul
     lancar = { tipo: 'exe', caminho: exe, pasta: (v['workingdir'] ?? '').trim() || pasta || undefined }
   }
   if (lancar) jogo.lancar = lancar
+  const desinstalar = desinstalarPorLinha(v['uninstallcommand'])
+  if (desinstalar) jogo.desinstalar = desinstalar
   return jogo
 }
 

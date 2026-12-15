@@ -2,7 +2,7 @@ import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMem
 import * as I from '../components/Icones'
 import { CampoBusca, Capa, Progresso, Selo, Toast } from '../components/Base'
 import { LOJAS, STATUS, type Loja, type Status } from '../dados'
-import { api, formatarMinutos, plural, quandoFoi, useAviso } from '../estado'
+import { api, formatarMinutos, msgErro, plural, quandoFoi, useAviso } from '../estado'
 import type { JogoUI, SessaoAtiva } from '../../../compartilhado/tipos'
 
 type Ordem = 'recentes' | 'nome' | 'tempo' | 'conquistas'
@@ -15,7 +15,11 @@ const ABAS: { id: Status | 'todos'; nome: string; Ic: typeof I.Grade4 }[] = [
   { id: 'zerado', nome: 'Zerado', Ic: I.Bandeira },
   { id: 'completo', nome: '100%', Ic: I.Estrela4 }
 ]
-const lerPref = <T,>(k: string, padrao: T): T => (localStorage.getItem('zenith:' + k) as T) ?? padrao
+const lerPref = <T extends string>(k: string, padrao: T, validos: readonly T[]): T => {
+  const v = localStorage.getItem('zenith:' + k) as T | null
+  return v !== null && validos.includes(v) ? v : padrao
+}
+const POSSES: readonly Posse[] = ['todos', 'instalados', 'fora']
 
 // Filtro, "ver ocultos" e rolagem sobrevivem a abrir um jogo e voltar (a tela é desmontada ao navegar).
 const memoria = { filtro: 'todos' as Status | 'todos', verOcultos: false, scroll: 0 }
@@ -80,12 +84,12 @@ interface Props {
 export function Biblioteca({ jogos, ativas, loja, busca, setBusca, abrir }: Props) {
   const [filtro, setFiltroEstado] = useState<Status | 'todos'>(memoria.filtro)
   const setFiltro = (f: Status | 'todos') => ((memoria.filtro = f), setFiltroEstado(f))
-  const [posse, setPosseEstado] = useState<Posse>(() => lerPref('posse', 'todos'))
+  const [posse, setPosseEstado] = useState<Posse>(() => lerPref('posse', 'todos', POSSES))
   const setPosse = (p: Posse) => (localStorage.setItem('zenith:posse', p), setPosseEstado(p))
   const [menuOrdem, setMenuOrdem] = useState(false)
   const [verOcultos, setVerOcultosEstado] = useState(memoria.verOcultos)
   const setVerOcultos = (v: boolean) => ((memoria.verOcultos = v), setVerOcultosEstado(v))
-  const [ordem, setOrdemEstado] = useState<Ordem>(() => lerPref('ordem', 'recentes'))
+  const [ordem, setOrdemEstado] = useState<Ordem>(() => lerPref('ordem', 'recentes', Object.keys(ORDENS) as Ordem[]))
   const setOrdem = (o: Ordem) => (localStorage.setItem('zenith:ordem', o), setOrdemEstado(o), setMenuOrdem(false))
   const [atualizando, setAtualizando] = useState(false)
   const [aviso, setAviso] = useAviso()
@@ -145,6 +149,12 @@ export function Biblioteca({ jogos, ativas, loja, busca, setBusca, abrir }: Prop
           { id: 'fora', titulo: 'Na sua conta', jogos: lista.filter((j) => !j.instalado) }
         ].filter((p) => p.jogos.length > 0)
       : [{ id: 'unica', titulo: '', jogos: lista }]
+  const filtrando = filtro !== 'todos' || posse !== 'todos' || buscaAdiada.trim() !== ''
+  const limparFiltros = () => {
+    setFiltro('todos')
+    setPosse('todos')
+    setBusca('')
+  }
   const nOcultos = (jogos ?? []).filter((j) => j.oculto).length
 
   // o cabeçalho conta só a loja escolhida na lateral (se houver)
@@ -160,14 +170,20 @@ export function Biblioteca({ jogos, ativas, loja, busca, setBusca, abrir }: Prop
         const total = Object.values(r.porLoja).reduce((s, n) => s + (n ?? 0), 0)
         setAviso(`${total === 1 ? '1 jogo instalado encontrado' : `${total} jogos instalados encontrados`} em ${(r.duracaoMs / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s.`)
       }
+    } catch (e) {
+      setAviso(`Não consegui atualizar as lojas: ${msgErro(e, 'erro desconhecido')}`)
     } finally {
       setAtualizando(false)
     }
   }
 
   async function adicionar() {
-    const r = await api()?.jogo.adicionar()
-    if (r) setAviso('Jogo adicionado. Abra a página dele para ajustar o nome.')
+    try {
+      const r = await api()?.jogo.adicionar()
+      if (r) setAviso('Jogo adicionado. Abra a página dele para ajustar o nome.')
+    } catch (e) {
+      setAviso(`Não consegui adicionar o jogo: ${msgErro(e, 'erro desconhecido')}`)
+    }
   }
 
   const jogar = useCallback(
@@ -182,7 +198,7 @@ export function Biblioteca({ jogos, ativas, loja, busca, setBusca, abrir }: Prop
         const r = await api()?.jogo.lancar(j.id)
         setAviso(r?.ok ? `Abrindo ${j.nome}…` : `Não consegui abrir: ${r?.erro ?? 'erro desconhecido'}`)
       } catch (e) {
-        setAviso(`Não consegui: ${e instanceof Error ? e.message : 'erro desconhecido'}`)
+        setAviso(`Não consegui: ${msgErro(e, 'erro desconhecido')}`)
       }
     },
     [setAviso]
@@ -245,11 +261,18 @@ export function Biblioteca({ jogos, ativas, loja, busca, setBusca, abrir }: Prop
         </div>
       </div>
 
+      {jogos === null && (
+        <div className="grade" aria-busy="true" aria-label="Carregando a biblioteca">
+          {Array.from({ length: 18 }, (_, i) => <div key={i} className="cartao-esqueleto" />)}
+        </div>
+      )}
+
       {jogos !== null && lista.length === 0 && (
         <div className="vazio">
           <I.Biblioteca />
-          <b>{busca ? `Nada encontrado para "${busca}"` : 'Nenhum jogo aqui ainda'}</b>
-          <span>{busca ? 'Tente outro nome.' : 'Clique em "Atualizar lojas" ou adicione um jogo à mão (ports, emuladores).'}</span>
+          <b>{filtrando ? 'Nada com esses filtros' : 'Nenhum jogo aqui ainda'}</b>
+          <span>{filtrando ? (busca ? `Nada encontrado para "${busca}" com os filtros atuais.` : 'Nenhum jogo bate com o status e a instalação escolhidos.') : 'Clique em "Atualizar lojas" ou adicione um jogo à mão (ports, emuladores).'}</span>
+          {filtrando && <button className="botao" style={{ marginTop: 6 }} onClick={limparFiltros}>Limpar filtros</button>}
         </div>
       )}
 

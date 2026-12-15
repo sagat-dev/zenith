@@ -1,9 +1,9 @@
 // Detector de jogos do Ubisoft Connect (antigo Uplay). SÓ LEITURA.
 // Registro: HKLM\SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs\<idUplay> → InstallDir.
 import { basename, normalize } from 'path'
-import type { Detector, JogoDetectado } from './tipos'
+import type { ComoLancar, Detector, JogoDetectado } from './tipos'
 import { idJogo } from './tipos'
-import { existe, lerRegistro, ErroFonte } from './util'
+import { desinstalarPorLinha, existe, lerRegistro, ErroFonte } from './util'
 
 export interface InstalacaoUbisoft {
   id: string
@@ -23,11 +23,13 @@ export function extrairInstalacoes(arvore: Map<string, Record<string, string>>):
   return r
 }
 
-async function nomeDesinstalacao(id: string): Promise<string | undefined> {
+async function dadosDesinstalacao(id: string): Promise<{ nome?: string; desinstalar?: ComoLancar }> {
   const chave = `HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Uplay Install ${id}`
   const arvore = await lerRegistro(chave)
-  for (const v of arvore.values()) if (v['displayname']) return v['displayname'].trim()
-  return undefined
+  for (const v of arvore.values()) {
+    if (v['displayname'] || v['uninstallstring']) return { nome: v['displayname']?.trim() || undefined, desinstalar: desinstalarPorLinha(v['uninstallstring']) }
+  }
+  return {}
 }
 
 export const detectorUbisoft: Detector = {
@@ -43,7 +45,8 @@ export const detectorUbisoft: Detector = {
       for (const { id, dir } of instalacoes) {
         try {
           if (jogos.has(idJogo('ubisoft', id)) || !(await existe(dir))) continue
-          const nome = (await nomeDesinstalacao(id)) ?? basename(dir)
+          const reg = await dadosDesinstalacao(id)
+          const nome = reg.nome ?? basename(dir)
           jogos.set(idJogo('ubisoft', id), {
             id: idJogo('ubisoft', id),
             loja: 'ubisoft',
@@ -51,7 +54,8 @@ export const detectorUbisoft: Detector = {
             nome,
             instalado: true,
             pasta: dir,
-            lancar: { tipo: 'uri', uri: `uplay://launch/${id}/0` }
+            lancar: { tipo: 'uri', uri: `uplay://launch/${id}/0` },
+            desinstalar: reg.desinstalar
           })
         } catch {
           /* ignora */

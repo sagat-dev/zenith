@@ -29,6 +29,8 @@ export interface JogoUI {
   possuido: boolean
   /** a loja sabe instalar (há um link de instalação) */
   podeInstalar: boolean
+  /** instalado e a loja/desinstalador do jogo sabe desinstalar (botão "Desinstalar") */
+  podeDesinstalar: boolean
   conqTotal?: number
   conqFeitas?: number
 }

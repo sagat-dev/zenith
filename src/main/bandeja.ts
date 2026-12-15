@@ -1,7 +1,8 @@
 import { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage } from 'electron'
-import { join } from 'path'
+import { execFile } from 'child_process'
 import { ajuste, definirAjuste } from './banco'
 import { registrar } from './log'
+import { extrairValorReg, precisaRegravar } from './inicioLogica'
 
 // Bandeja (Fase 6): fechar a janela esconde o Zenith em vez de encerrar, para o tempo de jogo
 // continuar contando. "Sair" no menu da bandeja encerra de verdade.
@@ -24,8 +25,33 @@ function argsInicio() {
   return app.isPackaged ? ['--escondido'] : [app.getAppPath(), '--escondido']
 }
 
-export function abreComWindows(): boolean {
-  return app.getLoginItemSettings({ path: process.execPath, args: argsInicio() }).openAtLogin
+const CHAVE_RUN = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
+
+/** Valor `Zenith` da chave Run do usuário (null = não existe). `getLoginItemSettings` não aceita `name`, por isso lemos direto. */
+export function lerValorInicio(): Promise<string | null> {
+  return new Promise((resolve) => {
+    execFile('reg', ['query', CHAVE_RUN, '/v', 'Zenith'], { timeout: 10_000, windowsHide: true }, (err, saida) => {
+      if (err) return resolve(null)
+      resolve(extrairValorReg(String(saida)))
+    })
+  })
+}
+
+/** Instalado em outra pasta / atualizado: o valor da chave Run aponta para um exe antigo. Corrige sem criar o valor se ele não existe. */
+export async function corrigirInicioComWindows(): Promise<void> {
+  if (!app.isPackaged) return
+  try {
+    const atual = await lerValorInicio()
+    if (!precisaRegravar(atual, process.execPath, !!process.env['PORTABLE_EXECUTABLE_FILE'])) return
+    app.setLoginItemSettings({ openAtLogin: true, name: 'Zenith', path: process.execPath, args: ['--escondido'] })
+    registrar(`abrir com o Windows: caminho corrigido (${atual} -> ${process.execPath})`)
+  } catch (e) {
+    registrar(`abrir com o Windows: falha ao corrigir (${e instanceof Error ? e.message : String(e)})`)
+  }
+}
+
+export async function abreComWindows(): Promise<boolean> {
+  return (await lerValorInicio()) !== null
 }
 
 export function definirAbreComWindows(ligar: boolean): void {
@@ -91,14 +117,12 @@ export function criarBandeja(abrir: () => void, icone: string): void {
 }
 
 export function registrarIpcBandeja(): void {
-  const prefs = () => ({ bandeja: fecharVaiParaBandeja(), abreComWindows: abreComWindows(), minimizarAoJogar: minimizarAoJogar() })
+  const prefs = async () => ({ bandeja: fecharVaiParaBandeja(), abreComWindows: await abreComWindows(), minimizarAoJogar: minimizarAoJogar() })
   ipcMain.handle('app:preferencias', prefs)
-  ipcMain.handle('app:definirPreferencia', (_e, chave: 'bandeja' | 'abreComWindows' | 'minimizarAoJogar', valor: boolean) => {
+  ipcMain.handle('app:definirPreferencia', async (_e, chave: 'bandeja' | 'abreComWindows' | 'minimizarAoJogar', valor: boolean) => {
     if (chave === 'bandeja') definirAjuste('bandeja:fechar', valor ? '1' : '0')
     else if (chave === 'minimizarAoJogar') definirAjuste('app:minimizar_ao_jogar', valor ? '1' : '0')
     else definirAbreComWindows(valor)
-    return prefs()
+    return await prefs()
   })
 }
-
-export const caminhoIconePng = () => join(__dirname, '../../assets/icon.png')

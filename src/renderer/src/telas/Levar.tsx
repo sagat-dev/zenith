@@ -3,9 +3,9 @@ import type { ConquistaSteamAlvo, JogoUI, Pareamento, ResultadoEnvioSteam } from
 import { Capa } from '../components/Base'
 import * as I from '../components/Icones'
 import { ICONE_LOJA } from '../components/IconesLojas'
+import { api, msgErro } from '../estado'
+import { nomeLoja } from '../dados'
 
-const api = () => window.zenith
-const NOME_LOJA: Record<string, string> = { epic: 'Epic', gog: 'GOG', xbox: 'Xbox', rockstar: 'Rockstar', ea: 'EA', ubisoft: 'Ubisoft' }
 
 /** Confiança a partir da qual o par já vem marcado. Abaixo disso ele confere e marca à mão. */
 const CERTO = 0.85
@@ -21,17 +21,21 @@ export function Levar({ jogo, voltar }: { jogo?: JogoUI; voltar: () => void }) {
 
   useEffect(() => {
     if (!jogo) return
+    let cancelado = false
     setDados(null)
     setErro('')
-    api()
-      ?.levar.preparar(jogo.id)
+    Promise.resolve(api()?.levar.preparar(jogo.id))
       .then((p) => {
+        if (cancelado || !p) return
         setDados(p)
         // Na checklist manual o que ele já marcou volta marcado; nos pares da loja, só os certos.
         const ini = p.origem === 'manual' ? p.pares.map((x) => x.steam.apiNome) : p.pares.filter((x) => x.confianca >= CERTO).map((x) => x.steam.apiNome)
         setMarcados(new Set(ini))
       })
-      .catch((e: Error) => setErro(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')))
+      .catch((e) => !cancelado && setErro(msgErro(e)))
+    return () => {
+      cancelado = true
+    }
   }, [jogo?.id])
 
   const manual = dados?.origem === 'manual'
@@ -45,7 +49,7 @@ export function Levar({ jogo, voltar }: { jogo?: JogoUI; voltar: () => void }) {
     else s.add(n)
     setMarcados(s)
     // efeito colateral fora do updater (o React pode chamar o updater duas vezes em modo estrito)
-    if (manual && jogo) api()?.levar.salvarChecklist(jogo.id, [...s])
+    if (manual && jogo) Promise.resolve(api()?.levar.salvarChecklist(jogo.id, [...s])).catch((e) => setErro(msgErro(e, 'Não consegui salvar a lista.')))
   }
 
   async function enviar() {
@@ -61,7 +65,7 @@ export function Levar({ jogo, voltar }: { jogo?: JogoUI; voltar: () => void }) {
         if (p) setDados(p)
       }
     } catch (e) {
-      setErro(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : 'Não consegui enviar.')
+      setErro(msgErro(e, 'Não consegui enviar.'))
     } finally {
       setEnviando(false)
     }
@@ -88,7 +92,7 @@ export function Levar({ jogo, voltar }: { jogo?: JogoUI; voltar: () => void }) {
           <div>
             <h1>Levar conquistas para a Steam</h1>
             <p>
-              {jogo.nome}, de <b>{manual ? 'uma checklist sua' : NOME_LOJA[jogo.loja] ?? jogo.loja}</b> para a <b>Steam</b>
+              {jogo.nome}, de <b>{manual ? 'uma checklist sua' : nomeLoja(jogo.loja)}</b> para a <b>Steam</b>
             </p>
           </div>
         </div>
@@ -161,7 +165,7 @@ export function Levar({ jogo, voltar }: { jogo?: JogoUI; voltar: () => void }) {
             <div>
               {manual ? (
                 <>
-                  <b>{NOME_LOJA[jogo.loja] ?? 'Esta loja'} não libera as conquistas.</b> Marque na lista abaixo o que você já fez; ela fica salva. Marque só o que você fez de verdade.
+                  <b>{nomeLoja(jogo.loja)} não libera as conquistas.</b> Marque na lista abaixo o que você já fez; ela fica salva. Marque só o que você fez de verdade.
                 </>
               ) : (
                 <>
@@ -175,8 +179,8 @@ export function Levar({ jogo, voltar }: { jogo?: JogoUI; voltar: () => void }) {
             <Checklist todas={dados.todasSteam} marcados={marcados} alternar={alternar} filtro={filtro} setFiltro={setFiltro} />
           ) : (
             <div className="bloco">
-              <div className="cabeca-pares" aria-hidden="true"><span /><span>{NOME_LOJA[jogo.loja] ?? 'Origem'}</span><span /><span>Steam</span></div>
-              {dados.pares.length === 0 && <p className="vazio-texto">Nenhuma conquista feita em {NOME_LOJA[jogo.loja]} bateu com as da Steam.</p>}
+              <div className="cabeca-pares" aria-hidden="true"><span /><span>{nomeLoja(jogo.loja)}</span><span /><span>Steam</span></div>
+              {dados.pares.length === 0 && <p className="vazio-texto">Nenhuma conquista feita em {nomeLoja(jogo.loja)} bateu com as da Steam.</p>}
               {dados.pares.map((p) => {
                 const n = p.steam.apiNome
                 const tem = jaTem.has(n)
@@ -203,7 +207,7 @@ export function Levar({ jogo, voltar }: { jogo?: JogoUI; voltar: () => void }) {
               })}
               {dados.semPar.length > 0 && (
                 <details className="sem-par">
-                  <summary>{dados.semPar.length} feitas em {NOME_LOJA[jogo.loja]} sem par na Steam</summary>
+                  <summary>{dados.semPar.length} feitas em {nomeLoja(jogo.loja)} sem par na Steam</summary>
                   <ul>{dados.semPar.map((o) => o && <li key={o.apiNome}>{o.nome}</li>)}</ul>
                 </details>
               )}
@@ -233,6 +237,7 @@ function Checklist(p: { todas: ConquistaSteamAlvo[]; marcados: Set<string>; alte
         </label>
       </div>
       <div className="checklist">
+        {lista.length === 0 && <p className="vazio-texto">{p.todas.length === 0 ? 'Esse jogo não tem conquistas na Steam.' : 'Nada encontrado com esse filtro.'}</p>}
         {lista.map((c) => {
           const on = c.jaTem || p.marcados.has(c.apiNome)
           return (

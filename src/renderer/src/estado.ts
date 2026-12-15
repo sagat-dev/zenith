@@ -11,6 +11,30 @@ declare global {
 
 export const api = (): ZenithApi | undefined => window.zenith
 
+/** Texto limpo de um erro vindo do IPC (tira o "Error invoking remote method '...': Error:" do Electron). */
+export function msgErro(e: unknown, padrao = 'Não deu certo.'): string {
+  const m = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+  return m.replace(/^Error invoking remote method '[^']+': (Error: )?/, '').trim() || padrao
+}
+
+/** Chama uma função de IPC ao montar e quando `deps` mudam; ignora respostas de chamadas antigas (flag de cancelamento). */
+export function useIpc<T>(fn: () => Promise<T> | undefined, deps: unknown[]): { dados: T | null; erro: string; carregando: boolean } {
+  const [estado, setEstado] = useState<{ dados: T | null; erro: string; carregando: boolean }>({ dados: null, erro: '', carregando: true })
+  useEffect(() => {
+    let cancelado = false
+    setEstado((e) => ({ ...e, erro: '', carregando: true }))
+    Promise.resolve()
+      .then(fn)
+      .then((d) => !cancelado && setEstado({ dados: d ?? null, erro: '', carregando: false }))
+      .catch((e) => !cancelado && setEstado((a) => ({ dados: a.dados, erro: msgErro(e), carregando: false })))
+    return () => {
+      cancelado = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  return estado
+}
+
 export function useBiblioteca() {
   const [jogos, setJogos] = useState<JogoUI[] | null>(null)
   const seq = useRef(0)

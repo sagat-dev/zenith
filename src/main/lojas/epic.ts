@@ -9,6 +9,12 @@ import { existe, lerRegistro, lerTexto, ErroFonte } from './util'
 const DIR_MANIFESTOS = 'C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests'
 const ARQ_INSTALADOS = 'C:\\ProgramData\\Epic\\UnrealEngineLauncher\\LauncherInstalled.dat'
 
+/** Link do launcher da Epic que desinstala (o próprio launcher pede a confirmação: silent=false). */
+export function uriDesinstalarEpic(appName: string, namespace?: string, itemId?: string): string {
+  const alvo = namespace && itemId ? `${namespace}%3A${itemId}%3A${appName}` : encodeURIComponent(appName)
+  return `com.epicgames.launcher://apps/${alvo}?action=uninstall&silent=false`
+}
+
 /** Converte o JSON de um manifesto .item em JogoDetectado (null se não for um jogo válido/completo). */
 export function itemEpicParaJogo(item: any): JogoDetectado | null {
   if (!item || typeof item !== 'object') return null
@@ -36,6 +42,7 @@ export function itemEpicParaJogo(item: any): JogoDetectado | null {
       uri: `com.epicgames.launcher://apps/${item.CatalogNamespace}%3A${item.CatalogItemId}%3A${appName}?action=launch&silent=true`
     }
   }
+  jogo.desinstalar = { tipo: 'uri', uri: uriDesinstalarEpic(appName, item.CatalogNamespace ? String(item.CatalogNamespace) : undefined, item.CatalogItemId ? String(item.CatalogItemId) : undefined) }
   const tam = Number(item.InstallSize)
   if (tam > 0) jogo.tamanho = tam
   return jogo
@@ -79,7 +86,8 @@ export const detectorEpic: Detector = {
               pasta: String(e.InstallLocation),
               ...(e.NamespaceId && e.ItemId
                 ? { lancar: { tipo: 'uri' as const, uri: `com.epicgames.launcher://apps/${e.NamespaceId}%3A${e.ItemId}%3A${appName}?action=launch&silent=true` } }
-                : {})
+                : {}),
+              desinstalar: { tipo: 'uri' as const, uri: uriDesinstalarEpic(appName, e.NamespaceId ? String(e.NamespaceId) : undefined, e.ItemId ? String(e.ItemId) : undefined) }
             })
           }
         } catch {
@@ -200,7 +208,8 @@ export async function jogosEpicV2(): Promise<JogoDetectado[]> {
       id: idJogo('epic', i.appName), loja: 'epic', idNaLoja: i.appName,
       nome: nomeDaPasta(i.dir.split(/[\\/]/).filter(Boolean).pop() ?? i.appName),
       instalado: true, pasta: i.dir, exe: exe && (await existe(exe)) ? exe : undefined,
-      lancar: { tipo: 'uri', uri: `com.epicgames.launcher://apps/${encodeURIComponent(i.appName)}?action=launch&silent=true` }
+      lancar: { tipo: 'uri', uri: `com.epicgames.launcher://apps/${encodeURIComponent(i.appName)}?action=launch&silent=true` },
+      desinstalar: { tipo: 'uri', uri: uriDesinstalarEpic(i.appName) }
     })
   }
   return achados

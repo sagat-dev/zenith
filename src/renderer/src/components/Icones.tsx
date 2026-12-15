@@ -66,6 +66,9 @@ export const Rebobinar = (p: P) => (
 export const Pasta = (p: P) => (
   <svg {...base(p)}><path d="M3.5 6.5a2 2 0 0 1 2-2H10l2 2.2h6.5a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /></svg>
 )
+export const Lixeira = (p: P) => (
+  <svg {...base(p)}><path d="M4 7h16M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2M6.5 7l.8 11.2a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8L17.5 7M10 11.5v5M14 11.5v5" /></svg>
+)
 export const Sincronizar = (p: P) => (
   <svg {...base(p)}><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 13a8 8 0 0 0 14.5 4.5L20 16" /><path d="M4 3.5V8h4.5M20 20.5V16h-4.5" /></svg>
 )

@@ -15,6 +15,9 @@ export const LOJAS: Record<Loja, { nome: string; cor: string }> = {
   port: { nome: 'Port', cor: '#94a3b8' }
 }
 
+/** Nome da loja para exibir; id desconhecido volta como veio. */
+export const nomeLoja = (id: string): string => (LOJAS as Record<string, { nome: string }>)[id]?.nome ?? id
+
 export const STATUS: Record<Status, string> = {
   jogando: 'Jogando',
   backlog: 'Backlog',

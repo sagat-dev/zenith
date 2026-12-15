@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS checklist_steam (jogo_id TEXT, api_nome TEXT, PRIMARY
 
 // Colunas acrescentadas depois da primeira versão (bancos antigos recebem com ALTER TABLE).
 const COLUNAS_NOVAS: [string, string, string][] = [
+  ['jogos', 'desinstalar', 'TEXT'],             // como desinstalar: JSON ComoLancar (cmd/appx/uri)
   ['jogos', 'instalar', 'TEXT'],                // como instalar pela loja: JSON ComoLancar (ex.: steam://install/<id>)
   ['jogos', 'possuido', 'INTEGER NOT NULL DEFAULT 0'], // veio da biblioteca da conta (pode não estar no PC)
   ['jogos', 'tem_conquistas', 'INTEGER'],

@@ -97,6 +97,7 @@ export async function executarAutoteste(): Promise<boolean> {
       if (nivel >= 3) erros.push(`[${telaAtual}] ${msg}`)
     })
     await carregar(win, 'index')
+    await win.webContents.executeJavaScript('window.__zenithAutoteste = true') // o App só abre o 1º jogo sem id neste modo
     // ZENITH_AUTOTESTE_TELAS="nome=hash[@rolar],..." troca a lista (ex.: jogo com conquistas, tela rolada até o fim).
     const extras = (process.env.ZENITH_AUTOTESTE_TELAS ?? '').split(',').filter(Boolean).map((x) => {
       const [nome, resto] = x.split('=')

@@ -1,7 +1,8 @@
 // ffmpeg do gravador do Zenith: achar/baixar o executável, escolher o encoder e montar os argumentos.
 import { app } from 'electron'
 import { execFile, execFileSync, spawn } from 'child_process'
-import { createWriteStream, existsSync, readdirSync } from 'fs'
+import { createHash } from 'crypto'
+import { createReadStream, createWriteStream, existsSync, readdirSync } from 'fs'
 import { mkdir, rename, rm } from 'fs/promises'
 import { join } from 'path'
 import { Readable } from 'stream'
@@ -12,6 +13,7 @@ export const ORDEM_ENCODERS: Encoder[] = ['h264_amf', 'h264_nvenc', 'h264_qsv', 
 /** Tempo máximo do download inteiro (~80 MB). */
 export const LIMITE_DOWNLOAD_MS = 10 * 60_000
 export const URL_FFMPEG = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+export const URL_FFMPEG_SHA256 = URL_FFMPEG + '.sha256'
 
 export const pastaFfmpeg = (): string => join(app.getPath('userData'), 'ffmpeg')
 
@@ -46,6 +48,23 @@ function procurar(): string | null {
 }
 
 // ---------- baixar ----------
+/** Primeiro hash SHA-256 (64 hex) do texto do `.sha256` (formato "<hash>" ou "<hash> *arquivo"); null se não houver. */
+export function extrairSha256(texto: string): string | null {
+  const m = /\b([0-9a-f]{64})\b/i.exec(texto)
+  return m ? m[1].toLowerCase() : null
+}
+
+/** Compara o hash calculado com o publicado (sem diferenciar maiúsculas). */
+export function hashConfere(calculado: string, publicado: string | null): boolean {
+  return !!publicado && calculado.trim().toLowerCase() === publicado.trim().toLowerCase()
+}
+
+async function sha256DoArquivo(caminho: string): Promise<string> {
+  const h = createHash('sha256')
+  for await (const bloco of createReadStream(caminho)) h.update(bloco as Buffer)
+  return h.digest('hex')
+}
+
 /** Baixa o ffmpeg "release essentials" do gyan.dev para %APPDATA%\Zenith\ffmpeg. progresso vai de 0 a 1. */
 export async function baixarFfmpeg(progresso: (p: number) => void = () => undefined): Promise<{ ok: boolean; erro?: string }> {
   const base = pastaFfmpeg()
@@ -64,6 +83,14 @@ export async function baixarFfmpeg(progresso: (p: number) => void = () => undefi
       if (total) progresso(Math.min(0.95, (lido / total) * 0.95))
     })
     await pipeline(origem, createWriteStream(zip))
+    // Confere o SHA-256 publicado pelo gyan.dev ao lado do arquivo antes de extrair.
+    let publicado: string | null = null
+    try {
+      const rh = await fetch(URL_FFMPEG_SHA256, { signal: AbortSignal.timeout(30_000) })
+      if (rh.ok) publicado = extrairSha256(await rh.text())
+    } catch { /* tratado abaixo */ }
+    if (!publicado) throw new Error('não consegui baixar o hash de verificação (.sha256); o arquivo foi descartado')
+    if (!hashConfere(await sha256DoArquivo(zip), publicado)) throw new Error('o arquivo baixado não bate com o hash publicado (SHA-256); foi descartado')
     await mkdir(tmp, { recursive: true })
     await new Promise<void>((res, rej) => {
       const t = spawn('tar', ['-xf', zip, '-C', tmp], { windowsHide: true })

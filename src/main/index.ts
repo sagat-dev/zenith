@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 
 // Memória (o Zenith fica o dia todo na bandeja): `gc` exposto só para o main liberar memória ao esconder;
 // BackForwardCache/Translate/OptimizationHints não servem a um app de uma página só.
@@ -17,16 +17,25 @@ registrarEsquemaArte()
 import { vigiarErros } from './log'
 vigiarErros()
 import { iniciarVigia, pararVigia } from './vigia'
-import { criarBandeja, fecharVaiParaBandeja, irParaBandeja, ligarFechar, minimizarPorJogo, mostrar, registrarIpcBandeja } from './bandeja'
+import { corrigirInicioComWindows, criarBandeja, fecharVaiParaBandeja, irParaBandeja, ligarFechar, minimizarPorJogo, mostrar, registrarIpcBandeja } from './bandeja'
 import { iniciarOverlay, registrarIpcOverlay } from './overlay'
 import { iniciarFps, registrarIpcFps } from './fps'
 import { registrarIpcObs } from './ipcObs'
+import { registrarIpcPerfil } from './ipcPerfil'
 import { iniciarGravador, pararGravador } from './gravador/motor'
+import { abrirUri } from './abrirUri'
 
 const AUTOTESTE = process.argv.includes('--autoteste')
 const GERAR_ICONE = process.argv.includes('--gerar-icone')
 const MEDIR = process.argv.includes('--medir-memoria')
 const DEV_URL = process.env['ELECTRON_RENDERER_URL']
+const CONECTAR_STEAM = process.argv.includes('--conectar-steam')
+
+// Uma instância só (trava logo no topo, antes de registrar IPC e abrir banco): abrir de novo traz a janela existente.
+// Os modos internos de teste/conexão não disputam a trava.
+const SEM_TRAVA = AUTOTESTE || GERAR_ICONE || MEDIR || CONECTAR_STEAM
+const OUTRA_INSTANCIA = !SEM_TRAVA && !app.requestSingleInstanceLock()
+if (OUTRA_INSTANCIA) app.quit()
 
 export const ICONE_APP = join(__dirname, '../../assets/icon.ico')
 
@@ -60,8 +69,16 @@ export function criarJanelaPrincipal(oculta = false): BrowserWindow {
   win.on('maximize', () => win.webContents.send('janela:estado', { maximizada: true }))
   win.on('unmaximize', () => win.webContents.send('janela:estado', { maximizada: false }))
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
+    abrirUri(url).catch(() => undefined) // só esquemas da allowlist
     return { action: 'deny' }
+  })
+  // A janela nunca navega para fora do app (links externos abrem no navegador pelo handler acima).
+  win.webContents.on('will-navigate', (e, url) => {
+    const interno = DEV_URL ? url.startsWith(DEV_URL) : url.startsWith('file:')
+    if (!interno) {
+      e.preventDefault()
+      if (/^https?:/i.test(url)) abrirUri(url).catch(() => undefined)
+    }
   })
   return win
 }
@@ -95,6 +112,16 @@ export async function abrirJanelaPrincipal(oculta = false): Promise<BrowserWindo
   return win
 }
 
+/** Vigia dos jogos: sessão nova (jogo abriu, por qualquer meio) tira o Zenith da frente. */
+function iniciarVigiaDaJanela(): void {
+  let jogosConhecidos = new Set<string>()
+  iniciarVigia((ativas) => {
+    avisarTodos('sessoes:mudou', ativas)
+    if (ativas.some((a) => !jogosConhecidos.has(a.jogoId))) minimizarPorJogo(janelaPrincipal())
+    jogosConhecidos = new Set(ativas.map((a) => a.jogoId))
+  })
+}
+
 ipcMain.on('janela:minimizar', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize())
 ipcMain.on('janela:maximizar', (e) => {
   const w = BrowserWindow.fromWebContents(e.sender)
@@ -106,6 +133,7 @@ ipcMain.on('janela:fechar', (e) => BrowserWindow.fromWebContents(e.sender)?.clos
 ipcMain.handle('janela:maximizada', (e) => BrowserWindow.fromWebContents(e.sender)?.isMaximized() ?? false)
 
 app.whenReady().then(async () => {
+  if (OUTRA_INSTANCIA) return
   if (GERAR_ICONE) {
     await gerarIcone()
     app.quit()
@@ -116,9 +144,10 @@ app.whenReady().then(async () => {
   registrarIpcOverlay()
   registrarIpcFps()
   registrarIpcObs()
+  registrarIpcPerfil(carregar)
   registrarProtocoloArte()
   // Modo interno: conecta a Steam no banco real sem abrir janela (chave só por variável de ambiente).
-  if (process.argv.includes('--conectar-steam')) {
+  if (CONECTAR_STEAM) {
     await abrirBanco()
     await atualizarTudo()
     const r = await conectarSteam(process.env.ZENITH_STEAM_KEY ?? '')
@@ -140,38 +169,22 @@ app.whenReady().then(async () => {
     await abrirBanco(join(pastaAutoteste(), 'zenith_medir.db'))
     const win = await abrirJanelaPrincipal(true)
     iniciarOverlay(carregar)
-    let jogosConhecidos = new Set<string>()
-  iniciarVigia((ativas) => {
-    avisarTodos('sessoes:mudou', ativas)
-    // sessão nova (jogo abriu, por qualquer meio): tira o Zenith da frente
-    if (ativas.some((a) => !jogosConhecidos.has(a.jogoId))) minimizarPorJogo(janelaPrincipal())
-    jogosConhecidos = new Set(ativas.map((a) => a.jogoId))
-  })
+    iniciarVigiaDaJanela()
     iniciarGravador(carregar)
     await atualizarTudo()
     await executarMedicao(() => irParaBandeja(win))
     app.exit(0)
     return
   }
-  // Uma instância só: abrir de novo traz a janela existente para frente.
-  if (!app.requestSingleInstanceLock()) {
-    app.quit()
-    return
-  }
   await abrirBanco()
   // --escondido = aberto junto com o Windows: começa só na bandeja, sem janela (nem renderer) até ele abrir.
   const escondido = process.argv.includes('--escondido')
+  void corrigirInicioComWindows()
   criarBandeja(() => void abrirJanelaPrincipal(), ICONE_APP)
   app.on('second-instance', () => void abrirJanelaPrincipal())
   if (!escondido) await abrirJanelaPrincipal()
   iniciarOverlay(carregar)
-  let jogosConhecidos = new Set<string>()
-  iniciarVigia((ativas) => {
-    avisarTodos('sessoes:mudou', ativas)
-    // sessão nova (jogo abriu, por qualquer meio): tira o Zenith da frente
-    if (ativas.some((a) => !jogosConhecidos.has(a.jogoId))) minimizarPorJogo(janelaPrincipal())
-    jogosConhecidos = new Set(ativas.map((a) => a.jogoId))
-  })
+  iniciarVigiaDaJanela()
   iniciarGravador(carregar)
   iniciarFps(carregar)
   await atualizarTudo()
@@ -202,5 +215,5 @@ app.on('before-quit', () => {
 
 app.on('window-all-closed', () => {
   // Com a bandeja ligada, fechar a janela (destruída) não encerra o app.
-  if (!AUTOTESTE && !GERAR_ICONE && !MEDIR && !process.argv.includes('--conectar-steam') && !fecharVaiParaBandeja()) app.quit()
+  if (!AUTOTESTE && !GERAR_ICONE && !MEDIR && !CONECTAR_STEAM && !fecharVaiParaBandeja()) app.quit()
 })

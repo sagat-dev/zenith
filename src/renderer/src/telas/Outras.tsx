@@ -4,6 +4,7 @@ import { ICONE_LOJA } from '../components/IconesLojas'
 import './estatisticas.css'
 import { LOJAS, type Loja } from '../dados'
 import { api, formatarMinutos, plural } from '../estado'
+import { calcularSequencia } from '../../../compartilhado/sequencia'
 import type { EstadoContas, JogoUI, ResumoConquistas, SessaoUI } from '../../../compartilhado/tipos'
 
 /* ─────────── Estatísticas (sessões registradas pelo Zenith) ─────────── */
@@ -42,21 +43,14 @@ export function Estatisticas({ jogos }: { jogos: JogoUI[] }) {
   }
   const pctConq = resumo && resumo.total ? Math.round((resumo.feitas / resumo.total) * 100) : 0
   const minSessoes = sessoes.reduce((t, x) => t + (x.fim - x.inicio), 0) / 60000
-  const dias = new Set<string>()
   for (const s of sessoes) {
     const min = (s.fim - s.inicio) / 60000
     const d = new Date(s.inicio)
-    dias.add(d.toDateString())
     const m = meses.find((x) => x.ano === d.getFullYear() && x.mes === d.getMonth())
     if (m) m.min += min
   }
-  // sequência de dias seguidos jogando, terminando hoje ou ontem
-  let seq = 0
-  for (let i = 0; i < 400; i++) {
-    const d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - i).toDateString()
-    if (dias.has(d)) seq++
-    else if (i > 0) break
-  }
+  // sequência de dias seguidos jogando, terminando hoje ou ontem (conta compartilhada com o perfil)
+  const seq = calcularSequencia(sessoes.map((x) => x.inicio), agora).atual
   const max = Math.max(1, ...meses.map((m) => m.min))
   // toda loja com jogos entra, e as conectadas também (mesmo sem horas ou sem jogos), as sem horas por último
   const conectadas = contas ? (['steam', 'epic', 'gog', 'xbox'] as const).filter((l) => contas[l]?.conectada) : []

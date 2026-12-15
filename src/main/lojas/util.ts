@@ -2,6 +2,7 @@
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { access, readFile } from 'fs/promises'
+import type { ComoLancar } from './tipos'
 
 const exec = promisify(execFile)
 
@@ -106,3 +107,32 @@ export async function lerTexto(caminho: string): Promise<string | null> {
     return null
   }
 }
+
+/** UninstallString/uninstallcommand do registro → `desinstalar` do jogo (undefined se vazio). */
+export function desinstalarPorLinha(linha: string | undefined | null): ComoLancar | undefined {
+  const l = (linha ?? '').trim()
+  return l ? { tipo: 'cmd', linha: l } : undefined
+}
+
+/** Caminho normalizado para comparar pastas (minúsculas, barras do Windows, sem barra final nem aspas). */
+export function pastaNormalizada(p: string | undefined | null): string {
+  return (p ?? '').replace(/^"|"$/g, '').replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase()
+}
+
+/** Entrada de Uninstall cuja InstallLocation é a pasta do jogo → UninstallString dela. Árvore já no formato de `lerRegistro`. */
+export function desinstalarPelaPasta(arvores: ArvoreRegistro[], pasta: string | undefined): ComoLancar | undefined {
+  const alvo = pastaNormalizada(pasta)
+  if (!alvo) return undefined
+  for (const arvore of arvores) {
+    for (const v of arvore.values()) {
+      if (pastaNormalizada(v['installlocation']) === alvo && v['uninstallstring']) return desinstalarPorLinha(v['uninstallstring'])
+    }
+  }
+  return undefined
+}
+
+export const CHAVES_UNINSTALL = [
+  'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+  'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+  'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
+]

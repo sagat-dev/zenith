@@ -128,7 +128,11 @@ export function registrarProtocoloArte(): void {
       const alvo = resolve(base, rel)
       const r = relative(base, alvo)
       if (!rel || !r || r.startsWith('..') || isAbsolute(r)) return new Response(null, { status: 403 })
-      return net.fetch(pathToFileURL(alvo).toString())
+      try {
+        return await net.fetch(pathToFileURL(alvo).toString())
+      } catch {
+        return new Response(null, { status: 404 })
+      }
     }
     const [appId, tipoTxt] = u.pathname.replace(/^\/+/, '').split('/')
     const tipo = (tipoTxt in ARQUIVOS ? tipoTxt : 'capa') as Tipo

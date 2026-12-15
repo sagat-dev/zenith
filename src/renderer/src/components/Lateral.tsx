@@ -1,6 +1,7 @@
 import type { ComponentType, SVGProps } from 'react'
 import * as I from './Icones'
 import { Capa } from './Base'
+import { AvatarPerfil, usePerfilMini } from './PerfilMini'
 import { ICONE_LOJA } from './IconesLojas'
 import { LOJAS, type Loja } from '../dados'
 import { formatarDuracao, useAgora, useProgressoSinc } from '../estado'
@@ -8,7 +9,7 @@ import type { JogoUI, SessaoAtiva } from '../../../compartilhado/tipos'
 
 const NOME_SINC = { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox' } as const
 
-export type Tela = 'biblioteca' | 'jogo' | 'conquistas' | 'estatisticas' | 'contas' | 'sincronizar'
+export type Tela = 'biblioteca' | 'jogo' | 'conquistas' | 'estatisticas' | 'contas' | 'sincronizar' | 'perfil'
 
 const PRINCIPAIS: { id: Tela; nome: string; Ic: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { id: 'biblioteca', nome: 'Biblioteca', Ic: I.Biblioteca },
@@ -33,6 +34,7 @@ export function Lateral({ tela, ir, jogos, ativas, loja, setLoja, limparBusca, a
   const porLoja = visiveis.reduce<Partial<Record<Loja, number>>>((acc, j) => ((acc[j.loja] = (acc[j.loja] ?? 0) + 1), acc), {})
   const lojas = (Object.keys(LOJAS) as Loja[]).filter((l) => porLoja[l])
   const sinc = useProgressoSinc()
+  const perfil = usePerfilMini()
   const ativo = (t: Tela) => tela === t || (t === 'biblioteca' && (tela === 'jogo' || tela === 'sincronizar'))
   return (
     <nav className="lateral" aria-label="Principal">
@@ -82,6 +84,13 @@ export function Lateral({ tela, ir, jogos, ativas, loja, setLoja, limparBusca, a
           </div>
         )}
         {ativas[0] && <JogandoAgora sessao={ativas[0]} jogo={jogos.find((j) => j.id === ativas[0].jogoId)} abrir={abrir} />}
+        <button className={`perfil-lateral ${tela === 'perfil' ? 'ativo' : ''}`} aria-current={tela === 'perfil' ? 'page' : undefined} aria-label="Meu perfil" onClick={() => ir('perfil')}>
+          <span className="avatar-pequeno"><AvatarPerfil src={perfil?.avatar} nome={perfil?.nome ?? '?'} /></span>
+          <span style={{ minWidth: 0 }}>
+            <span className="nome">{perfil?.nome ?? 'Meu perfil'}</span>
+            <small>Meu perfil</small>
+          </span>
+        </button>
       </div>
     </nav>
   )

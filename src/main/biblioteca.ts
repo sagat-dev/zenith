@@ -26,11 +26,12 @@ const FERRAMENTAS = new Set(['steam:431960' /* Wallpaper Engine */, 'steam:99309
 /** Grava um jogo detectado. Só altera a linha (e só devolve 1) se algo mudou de verdade: sem reescrever tudo a cada ciclo. */
 function gravar(j: JogoDetectado, agora: number): number {
   return executar(
-    `INSERT INTO jogos (id, loja, id_loja, nome, instalado, pasta, exe, lancar, steam_app_id, tamanho, ultima_vez, minutos_loja, visto_em, criado_em, oculto, instalar)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO jogos (id, loja, id_loja, nome, instalado, pasta, exe, lancar, steam_app_id, tamanho, ultima_vez, minutos_loja, visto_em, criado_em, oculto, instalar, desinstalar)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        nome = CASE WHEN jogos.manual = 1 THEN jogos.nome ELSE excluded.nome END,
        instalar = COALESCE(jogos.instalar, excluded.instalar),
+       desinstalar = excluded.desinstalar,
        instalado = excluded.instalado, pasta = excluded.pasta, exe = excluded.exe, lancar = excluded.lancar,
        steam_app_id = COALESCE(excluded.steam_app_id, jogos.steam_app_id),
        tamanho = excluded.tamanho,
@@ -41,6 +42,7 @@ function gravar(j: JogoDetectado, agora: number): number {
         OR jogos.lancar IS NOT excluded.lancar OR jogos.tamanho IS NOT excluded.tamanho
         OR (jogos.manual = 0 AND jogos.nome IS NOT excluded.nome)
         OR (jogos.instalar IS NULL AND excluded.instalar IS NOT NULL)
+        OR jogos.desinstalar IS NOT excluded.desinstalar
         OR (excluded.steam_app_id IS NOT NULL AND jogos.steam_app_id IS NOT excluded.steam_app_id)
         OR (excluded.ultima_vez IS NOT NULL AND excluded.ultima_vez > COALESCE(jogos.ultima_vez, 0))
         OR (excluded.minutos_loja IS NOT NULL AND jogos.minutos_loja IS NOT excluded.minutos_loja)`,
@@ -48,7 +50,8 @@ function gravar(j: JogoDetectado, agora: number): number {
       j.id, j.loja, j.idNaLoja, j.nome, j.instalado ? 1 : 0, j.pasta ?? null, j.exe ?? null,
       j.lancar ? JSON.stringify(j.lancar) : null, j.steamAppId ?? null, j.tamanho ?? null,
       j.ultimaVez ?? null, j.minutosLoja ?? null, agora, agora, FERRAMENTAS.has(j.id) ? 1 : 0,
-      j.loja === 'steam' ? JSON.stringify({ tipo: 'uri', uri: `steam://install/${j.idNaLoja}` }) : null
+      j.loja === 'steam' ? JSON.stringify({ tipo: 'uri', uri: `steam://install/${j.idNaLoja}` }) : null,
+      j.desinstalar ? JSON.stringify(j.desinstalar) : null
     ]
   )
 }
@@ -84,6 +87,8 @@ export interface OpcoesAtualizacao {
   /** Só `BARATOS` rodam sempre; os caros só se a última rodada deles foi há mais que `intervaloCarosMs`. */
   leve?: boolean
   intervaloCarosMs?: number
+  /** devolve true se esta rodada já passou do prazo (outra começou): ela não grava nada no banco */
+  vencida?: () => boolean
 }
 
 export type ResumoComMudanca = ResumoAtualizacao & { mudou: boolean }
@@ -96,6 +101,10 @@ export async function atualizarBiblioteca(op: OpcoesAtualizacao = {}): Promise<R
   const rodar = DETECTORES.filter((d) => !op.leve || BARATOS.has(d.loja) || t0 - (ultimaCara.get(d.loja) ?? 0) >= intervalo)
   for (const d of rodar) if (!BARATOS.has(d.loja)) ultimaCara.set(d.loja, t0)
   const resultados = await Promise.allSettled(rodar.map((d) => d.detectar()))
+  if (op.vencida?.()) {
+    registrar('atualizar biblioteca: rodada vencida, resultado descartado')
+    return resumo
+  }
   resultados.forEach((r, i) => {
     const loja = rodar[i].loja
     if (r.status === 'rejected') {
@@ -176,6 +185,7 @@ export function listarJogos(): JogoUI[] {
     oculto: !!l.oculto,
     possuido: !!l.possuido,
     podeInstalar: !!l.instalar,
+    podeDesinstalar: !!l.desinstalar && !!l.instalado,
     conqTotal: l.conq_total ?? undefined,
     conqFeitas: l.conq_feitas ?? undefined
   }))
@@ -199,11 +209,12 @@ export function removerManual(id: string): void {
 }
 
 /** Dados de lançamento/pasta de um jogo (uso interno do processo principal). */
-export function dadosJogo(id: string): { nome: string; pasta?: string; exe?: string; lancar?: any; instalar?: any; loja: Loja } | null {
-  const l = consultar<Record<string, any>>('SELECT nome, pasta, exe, lancar, instalar, loja FROM jogos WHERE id = ?', [id])[0]
+export function dadosJogo(id: string): { nome: string; pasta?: string; exe?: string; lancar?: any; instalar?: any; desinstalar?: any; instalado: boolean; loja: Loja } | null {
+  const l = consultar<Record<string, any>>('SELECT nome, pasta, exe, lancar, instalar, desinstalar, instalado, loja FROM jogos WHERE id = ?', [id])[0]
   if (!l) return null
   return {
-    nome: l.nome, pasta: l.pasta ?? undefined, exe: l.exe ?? undefined, loja: l.loja,
-    lancar: l.lancar ? JSON.parse(l.lancar) : undefined, instalar: l.instalar ? JSON.parse(l.instalar) : undefined
+    nome: l.nome, pasta: l.pasta ?? undefined, exe: l.exe ?? undefined, loja: l.loja, instalado: !!l.instalado,
+    lancar: l.lancar ? JSON.parse(l.lancar) : undefined, instalar: l.instalar ? JSON.parse(l.instalar) : undefined,
+    desinstalar: l.desinstalar ? JSON.parse(l.desinstalar) : undefined
   }
 }

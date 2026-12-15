@@ -3,9 +3,9 @@
 // Instalações que pertencem à Steam ou à Epic (InstallFolderSteam/Epic, "Steam App N", "EpicGames-*", pastas steamapps/Epic Games)
 // são ignoradas: os detectores dessas lojas já devolvem esses jogos.
 import { join, normalize } from 'path'
-import type { Detector, JogoDetectado } from './tipos'
+import type { ComoLancar, Detector, JogoDetectado } from './tipos'
 import { idJogo } from './tipos'
-import { existe, lerRegistro, powershellJson, ErroFonte } from './util'
+import { desinstalarPorLinha, existe, lerRegistro, pastaNormalizada, powershellJson, ErroFonte } from './util'
 
 interface Conhecido {
   id: string
@@ -54,6 +54,7 @@ export function ehPastaDeOutraLoja(pasta: string): boolean {
 export interface InstalacaoRockstar {
   titulo: string
   pasta: string
+  desinstalar?: ComoLancar
 }
 
 /** Extrai (título, InstallFolder) da árvore de `HKLM\...\Rockstar Games`. Só o valor InstallFolder simples (sem sufixo Steam/Epic). */
@@ -74,11 +75,12 @@ interface EntradaDesinstalacao {
   DisplayName?: string
   Publisher?: string
   InstallLocation?: string
+  UninstallString?: string
 }
 
 async function doDesinstalador(): Promise<InstalacaoRockstar[]> {
   const entradas = await powershellJson<EntradaDesinstalacao>(
-    "Get-ChildItem 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall' -ErrorAction SilentlyContinue | ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.Publisher -eq 'Rockstar Games' } | Select-Object PSChildName, DisplayName, Publisher, InstallLocation"
+    "Get-ChildItem 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall' -ErrorAction SilentlyContinue | ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.Publisher -eq 'Rockstar Games' } | Select-Object PSChildName, DisplayName, Publisher, InstallLocation, UninstallString"
   )
   const r: InstalacaoRockstar[] = []
   for (const e of entradas) {
@@ -87,7 +89,7 @@ async function doDesinstalador(): Promise<InstalacaoRockstar[]> {
     const titulo = (e.DisplayName ?? '').trim()
     const pasta = (e.InstallLocation ?? '').replace(/^"|"$/g, '').trim()
     if (!titulo || !pasta) continue
-    r.push({ titulo, pasta: normalize(pasta).replace(/[\\/]+$/, '') })
+    r.push({ titulo, pasta: normalize(pasta).replace(/[\\/]+$/, ''), desinstalar: desinstalarPorLinha(e.UninstallString) })
   }
   return r
 }
@@ -112,8 +114,11 @@ export const detectorRockstar: Detector = {
         acharLauncher()
       ])
       const todas = [...extrairDoRegistro(arvore), ...desinstalador]
+      // a entrada do registro da Rockstar não traz desinstalador: usa o da entrada de Uninstall com a mesma pasta
+      const desinstalarPorPasta = new Map<string, ComoLancar>()
+      for (const d of desinstalador) if (d.desinstalar) desinstalarPorPasta.set(pastaNormalizada(d.pasta), d.desinstalar)
       const jogos = new Map<string, JogoDetectado>()
-      for (const { titulo, pasta } of todas) {
+      for (const { titulo, pasta, desinstalar } of todas) {
         try {
           if (ehNaoJogo(titulo) || ehPastaDeOutraLoja(pasta) || !(await existe(pasta))) continue
           const conhecido = conhecidoPorTitulo(titulo)
@@ -128,6 +133,7 @@ export const detectorRockstar: Detector = {
             instalado: true,
             pasta,
             steamAppId: conhecido?.steamAppId,
+            desinstalar: desinstalar ?? desinstalarPorPasta.get(pastaNormalizada(pasta)),
             lancar: launcher ? { tipo: 'exe', caminho: launcher, args: ['-launchTitleInFolder', pasta] } : undefined
           })
         } catch {

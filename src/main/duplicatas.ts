@@ -66,7 +66,7 @@ export function mesclarJogos(manter: string, remover: string): void {
     const c = temConq ? k : r
     executar(
       `UPDATE jogos SET
-         possuido = ?, instalar = COALESCE(instalar, ?), lancar = COALESCE(lancar, ?),
+         possuido = ?, instalar = COALESCE(instalar, ?), desinstalar = COALESCE(desinstalar, ?), lancar = COALESCE(lancar, ?),
          capa_url = COALESCE(capa_url, ?), heroi_url = COALESCE(heroi_url, ?), capa_propria = COALESCE(capa_propria, ?),
          steam_app_id = COALESCE(steam_app_id, ?), arte_app_id = COALESCE(arte_app_id, ?),
          minutos_loja = MAX(COALESCE(minutos_loja, 0), COALESCE(?, 0)),
@@ -76,7 +76,7 @@ export function mesclarJogos(manter: string, remover: string): void {
          tem_conquistas = ?, conq_total = ?, conq_feitas = ?, conquistas_sinc_em = ?
        WHERE id = ?`,
       [
-        Math.max(k.possuido ?? 0, r.possuido ?? 0), r.instalar ?? null, r.lancar ?? null,
+        Math.max(k.possuido ?? 0, r.possuido ?? 0), r.instalar ?? null, r.desinstalar ?? null, r.lancar ?? null,
         r.capa_url ?? null, r.heroi_url ?? null, r.capa_propria ?? null,
         r.steam_app_id ?? null, r.arte_app_id ?? null,
         r.minutos_loja ?? null, r.ultima_vez ?? null,

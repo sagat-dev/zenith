@@ -5,8 +5,9 @@ import { CartaoObs } from '../components/CartaoObs'
 import { AjustesOverlay } from '../components/AjustesOverlay'
 import { AjustesFps } from '../components/AjustesFps'
 import { ICONE_LOJA } from '../components/IconesLojas'
-import type { Loja } from '../dados'
-import { api, quandoFoi } from '../estado'
+import { nomeLoja, type Loja } from '../dados'
+import { api, msgErro, quandoFoi, useAviso, useProgressoSinc } from '../estado'
+import { Toast } from '../components/Base'
 import type { EstadoContas, EstadoLoja, ProgressoSinc } from '../../../compartilhado/tipos'
 
 const COM_LOGIN = [
@@ -22,9 +23,29 @@ function Avatar({ src, Ic }: { src?: string | null; Ic: ComponentType<SVGProps<S
   return <div className="logo"><Ic width={20} height={20} /></div>
 }
 
-const msgErro = (e: unknown): string => (e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : 'Não deu certo.')
+/** Barra de progresso da sincronização, só para a loja em curso. */
+function ProgressoLoja({ prog, loja }: { prog: ProgressoSinc | null; loja: string }) {
+  if (!prog || (prog.loja ?? 'steam') !== loja) return null
+  const nome = nomeLoja(loja)
+  return (
+    <div className="progresso-sinc" role="status" aria-live="polite">
+      <span>{prog.etapa === 'biblioteca' ? `Lendo a biblioteca da ${nome}…` : `Conquistas da ${nome}: ${prog.feitos} de ${prog.total} jogos`}</span>
+      <div className="prog"><i style={{ width: `${prog.total ? (prog.feitos / prog.total) * 100 : 5}%` }} /></div>
+    </div>
+  )
+}
 
-function ContaLogin({ loja, txt, det, estado }: (typeof COM_LOGIN)[number] & { estado?: EstadoLoja }) {
+/** Roda uma ação do IPC e devolve o texto do erro (vazio se deu certo). */
+async function tentar(fn: () => Promise<unknown> | undefined): Promise<string> {
+  try {
+    await fn()
+    return ''
+  } catch (e) {
+    return msgErro(e)
+  }
+}
+
+function ContaLogin({ loja, txt, det, estado, prog }: (typeof COM_LOGIN)[number] & { estado?: EstadoLoja; prog: ProgressoSinc | null }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   const Ic = ICONE_LOJA[loja]
@@ -57,11 +78,12 @@ function ContaLogin({ loja, txt, det, estado }: (typeof COM_LOGIN)[number] & { e
           </small>
         </div>
         {estado?.conectada ? (
-          <button className="botao fantasma" onClick={() => api()?.contas.desconectarLoja(loja)}>Desconectar</button>
+          <button className="botao fantasma" onClick={async () => setErro(await tentar(() => api()?.contas.desconectarLoja(loja)))}>Desconectar</button>
         ) : (
           <button className="botao primario" onClick={conectar} disabled={ocupado}>{ocupado ? 'Esperando o login…' : 'Entrar'}</button>
         )}
       </div>
+      {estado?.conectada && <ProgressoLoja prog={prog} loja={loja} />}
       {erro && <div className="erro-form" role="alert" style={{ marginTop: 8 }}>{erro}</div>}
     </div>
   )
@@ -80,18 +102,27 @@ export function Contas() {
   const [verId, setVerId] = useState(false)
   const [erro, setErro] = useState('')
   const [conectando, setConectando] = useState(false)
-  const [prog, setProg] = useState<ProgressoSinc | null>(null)
+  const prog = useProgressoSinc()
+  const [aviso, setAviso] = useAviso()
 
   useEffect(() => {
-    const carregar = () => api()?.contas.estado().then(setEstado)
+    let vivo = true
+    const carregar = () => {
+      api()?.contas.estado().then((e) => vivo && setEstado(e)).catch((e) => vivo && setAviso(`Não consegui ler as contas: ${msgErro(e)}`))
+    }
     carregar()
     const a = api()?.contas.aoMudar(carregar)
-    const b = api()?.contas.aoProgresso((p) => setProg(p.etapa === 'fim' ? null : p))
     return () => {
+      vivo = false
       a?.()
-      b?.()
     }
-  }, [])
+  }, [setAviso])
+
+  /** Ação do usuário (sincronizar, desconectar...): erro vira aviso em vez de promessa solta. */
+  const agir = async (fn: () => Promise<unknown> | undefined) => {
+    const e = await tentar(fn)
+    if (e) setAviso(e)
+  }
 
   async function conectar() {
     setErro('')
@@ -125,18 +156,13 @@ export function Contas() {
                     <small>SteamID {s.steamId} · {s.ultimaSinc ? `sincronizado ${quandoFoi(s.ultimaSinc)}` : 'sincronizando pela primeira vez'}</small>
                   </div>
                   <div className="acoes-conta">
-                    <button className="botao" onClick={() => api()?.contas.sincronizar()} disabled={!!prog}>
+                    <button className="botao" onClick={() => agir(() => api()?.contas.sincronizar())} disabled={!!prog}>
                       <I.Sincronizar className={prog ? 'girando' : ''} />{prog ? 'Sincronizando…' : 'Sincronizar tudo'}
                     </button>
-                    <button className="botao fantasma" onClick={() => api()?.contas.desconectarSteam()}>Desconectar</button>
+                    <button className="botao fantasma" onClick={() => agir(() => api()?.contas.desconectarSteam())}>Desconectar</button>
                   </div>
                 </div>
-                {prog?.loja === 'steam' && (
-                  <div className="progresso-sinc" role="status" aria-live="polite">
-                    <span>{prog.etapa === 'biblioteca' ? `Lendo a biblioteca da ${{ steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox' }[prog.loja ?? 'steam']}…` : `Conquistas da ${{ steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox' }[prog.loja ?? 'steam']}: ${prog.feitos} de ${prog.total} jogos`}</span>
-                    <div className="prog"><i style={{ width: `${prog.total ? (prog.feitos / prog.total) * 100 : 5}%` }} /></div>
-                  </div>
-                )}
+                <ProgressoLoja prog={prog} loja="steam" />
               </>
             ) : (
               <div className="form-conta">
@@ -166,7 +192,7 @@ export function Contas() {
           <div className="bloco">
             <h3>Epic e GOG</h3>
             <p className="nota-bloco">Abre a página oficial da loja numa janela. O Zenith não vê sua senha: guarda só o acesso que a loja libera, criptografado.</p>
-            {COM_LOGIN.map((c) => <ContaLogin key={c.loja} {...c} estado={estado?.[c.loja]} />)}
+            {COM_LOGIN.map((c) => <ContaLogin key={c.loja} {...c} estado={estado?.[c.loja]} prog={prog} />)}
           </div>
           <ContaXbox estado={estado?.xbox} prog={prog} />
           <div className="bloco">
@@ -199,6 +225,7 @@ export function Contas() {
           <AjustesFps />
         </div>
       </div>
+      <Toast texto={aviso} />
     </div>
   )
 }
@@ -233,15 +260,22 @@ function Aparencia() {
   }
   const [pref, setPref] = useState<Prefs | null>(null)
   useEffect(() => {
-    api()?.janela.preferencias().then(setPref)
+    api()?.janela.preferencias().then(setPref).catch(() => undefined)
   }, [])
+  const [erroPref, setErroPref] = useState('')
   const mudar = async (chave: ChavePref, valor: boolean) => {
-    const r = await api()?.janela.definirPreferencia(chave, valor)
-    if (r) setPref(r)
+    setErroPref('')
+    try {
+      const r = await api()?.janela.definirPreferencia(chave, valor)
+      if (r) setPref(r)
+    } catch (e) {
+      setErroPref(msgErro(e))
+    }
   }
   return (
     <div className="bloco">
       <h3><I.Estrela4 width={16} height={16} />Aparência e sistema</h3>
+      {erroPref && <div className="erro-form" role="alert">{erroPref}</div>}
       <Opcao pref={pref} mudar={mudar} chave="bandeja" titulo="Fechar vai para a bandeja" det="O Zenith continua contando o tempo de jogo; para sair de vez, use o ícone perto do relógio." />
       <Opcao pref={pref} mudar={mudar} chave="abreComWindows" titulo="Abrir junto com o Windows" det="Começa escondido na bandeja." />
       <Opcao pref={pref} mudar={mudar} chave="minimizarAoJogar" titulo="Esconder o Zenith na bandeja quando um jogo abrir" det="Fica só a janela do jogo; o overlay, a gravação e o contador de FPS continuam funcionando." />
@@ -264,7 +298,7 @@ function EscolherGamePass() {
   const [aberto, setAberto] = useState(false)
   const [lista, setLista] = useState<{ titleId: string; nome: string; capa?: string; possuido: boolean }[]>([])
   const [filtro, setFiltro] = useState('')
-  const carregar = () => api()?.contas.gamePassXbox().then((l) => setLista(l ?? []))
+  const carregar = () => api()?.contas.gamePassXbox().then((l) => setLista(l ?? [])).catch(() => undefined)
   useEffect(() => {
     carregar()
     return api()?.contas.aoMudar(() => carregar())
@@ -274,7 +308,7 @@ function EscolherGamePass() {
   const vis = f ? lista.filter((t) => t.nome.toLowerCase().includes(f)) : lista
   const marcar = (t: { titleId: string; possuido: boolean }) => {
     setLista((l) => l.map((x) => (x.titleId === t.titleId ? { ...x, possuido: !t.possuido } : x)))
-    api()?.contas.marcarPossuidoXbox(t.titleId, !t.possuido)
+    api()?.contas.marcarPossuidoXbox(t.titleId, !t.possuido)?.catch(() => setLista((l) => l.map((x) => (x.titleId === t.titleId ? { ...x, possuido: t.possuido } : x))))
   }
   return (
     <div className="gp-escolha">
@@ -343,7 +377,7 @@ function ContaXbox({ estado, prog }: { estado?: EstadoLoja & { gamerscore?: numb
                   : `${estado.gamerscore != null ? `${estado.gamerscore.toLocaleString('pt-BR')} de gamerscore, ` : ''}${estado.ultimaSinc ? `lida ${quandoFoi(estado.ultimaSinc)}` : 'esperando a primeira leitura'}`}
               </small>
             </div>
-            <button className="botao fantasma" onClick={() => api()?.contas.desconectarLoja('xbox')}>Desconectar</button>
+            <button className="botao fantasma" onClick={async () => setErro(await tentar(() => api()?.contas.desconectarLoja('xbox')))}>Desconectar</button>
           </div>
           <div className="conta">
             <div className="txt">
@@ -355,18 +389,14 @@ function ContaXbox({ estado, prog }: { estado?: EstadoLoja & { gamerscore?: numb
               aria-checked={!!estado.incluirGamePass}
               aria-label="Mostrar jogos do Game Pass"
               className={`chave-liga ${estado.incluirGamePass ? 'ligada' : ''}`}
-              onClick={() => api()?.contas.incluirGamePassXbox(!estado.incluirGamePass)}
+              onClick={async () => setErro(await tentar(() => api()?.contas.incluirGamePassXbox(!estado.incluirGamePass)))}
             >
               <i />
             </button>
           </div>
           <EscolherGamePass />
-          {prog?.loja === 'xbox' && (
-            <div className="progresso-sinc" role="status" aria-live="polite">
-              <span>{prog.etapa === 'biblioteca' ? 'Lendo seus jogos do Xbox…' : `Conquistas: ${prog.feitos} de ${prog.total} jogos`}</span>
-              <div className="prog"><i style={{ width: `${prog.total ? (prog.feitos / prog.total) * 100 : 5}%` }} /></div>
-            </div>
-          )}
+          <ProgressoLoja prog={prog} loja="xbox" />
+          {erro && <div className="erro-form" role="alert">{erro}</div>}
         </div>
       ) : (
         <div className="form-conta">

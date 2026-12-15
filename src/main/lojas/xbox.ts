@@ -273,7 +273,8 @@ async function montarJogo(c: Candidato): Promise<JogoDetectado | null> {
     instalado: true,
     pasta,
     exe,
-    lancar
+    lancar,
+    desinstalar: { tipo: 'appx', pfn }
   }
 }
 
