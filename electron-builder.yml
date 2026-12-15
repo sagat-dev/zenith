@@ -40,6 +40,6 @@ portable:
 # Atualização automática: o app instalado lê latest.yml da última release do repo público.
 publish:
   provider: github
-  owner: felipealbino-vibecoder
+  owner: sagat-dev
   repo: zenith
   releaseType: release

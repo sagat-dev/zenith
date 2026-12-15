@@ -60,6 +60,7 @@ export function iniciarAtualizador(ativo: boolean): void {
 
   autoUpdater.autoDownload = true
   autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.disableWebInstaller = true
   autoUpdater.allowPrerelease = false
   autoUpdater.logger = { info: () => undefined, warn: (m: unknown) => registrar('atualização (aviso):', String(m)), error: (m: unknown) => registrar('atualização (erro):', String(m)), debug: () => undefined }
 

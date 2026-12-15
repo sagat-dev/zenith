@@ -1,5 +1,10 @@
 # Novidades do Zenith
 
+## 0.3.2: endereço novo
+
+### Melhorias
+- **O projeto mudou de endereço** para github.com/sagat-dev/zenith. As atualizações automáticas passam a vir direto de lá (o endereço antigo continua redirecionando).
+
 ## 0.3.1: Configurações nova
 
 ### Novidades

@@ -7,12 +7,12 @@
 **Todos os seus jogos de PC num lugar só.**<br>
 Steam, Epic, GOG, Xbox, EA, Ubisoft, Rockstar e Minecraft numa biblioteca única, com conquistas, horas, anotações, overlay e gravação.
 
-[![Release](https://img.shields.io/github/v/release/felipealbino-vibecoder/zenith?style=flat-square&color=1fb8c9&label=vers%C3%A3o)](https://github.com/felipealbino-vibecoder/zenith/releases/latest)
+[![Release](https://img.shields.io/github/v/release/sagat-dev/zenith?style=flat-square&color=1fb8c9&label=vers%C3%A3o)](https://github.com/sagat-dev/zenith/releases/latest)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-3B82F6?style=flat-square)
 ![Electron](https://img.shields.io/badge/Electron-33-47848F?style=flat-square)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-8a91a0?style=flat-square)](LICENSE)
 
-[**Baixar o instalador**](https://github.com/felipealbino-vibecoder/zenith/releases/latest) · [Novidades](CHANGELOG.md) · [Recursos](#recursos) · [Como usar](#como-usar) · [Desenvolvimento](#desenvolvimento)
+[**Baixar o instalador**](https://github.com/sagat-dev/zenith/releases/latest) · [Novidades](CHANGELOG.md) · [Recursos](#recursos) · [Como usar](#como-usar) · [Desenvolvimento](#desenvolvimento)
 
 <img src="docs/img/biblioteca.png" alt="Biblioteca do Zenith com capas de jogos de várias lojas" width="100%">
 
@@ -67,7 +67,7 @@ Steam, Epic, GOG, Xbox, EA, Ubisoft, Rockstar e Minecraft numa biblioteca única
 
 ## Como usar
 
-1. Baixe o **`Zenith-Setup-<versão>.exe`** na [página de releases](https://github.com/felipealbino-vibecoder/zenith/releases/latest). É o recomendado, porque ele **se atualiza sozinho**. Se não quiser instalar, existe o `Zenith-portable-<versão>.exe`, que precisa ser baixado de novo a cada versão.
+1. Baixe o **`Zenith-Setup-<versão>.exe`** na [página de releases](https://github.com/sagat-dev/zenith/releases/latest). É o recomendado, porque ele **se atualiza sozinho**. Se não quiser instalar, existe o `Zenith-portable-<versão>.exe`, que precisa ser baixado de novo a cada versão.
 2. O executável não é assinado, então o Windows SmartScreen pode avisar na primeira vez: clique em **Mais informações → Executar assim mesmo**.
 3. Os jogos instalados aparecem sozinhos. Para trazer a biblioteca inteira, conquistas e horas, abra **Contas e ajustes** e conecte as lojas:
 

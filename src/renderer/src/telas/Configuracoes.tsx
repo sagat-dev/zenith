@@ -9,7 +9,7 @@ import { api, msgErro } from '../estado'
 import { Cartao, Interruptor, Linha, type Icone } from './configuracoes/Base'
 import { SecaoLojas } from './configuracoes/Lojas'
 
-const REPO = 'https://github.com/felipealbino-vibecoder/zenith'
+const REPO = 'https://github.com/sagat-dev/zenith'
 
 type Secao = { id: string; nome: string; titulo: string; desc: string; Ic: Icone }
 
