@@ -3,7 +3,7 @@ import { minimizarPorJogo } from './bandeja'
 import { prepararPareamento, salvarChecklist } from './levar'
 import { marcarNaSteam } from './steamworks'
 // Canais IPC da biblioteca (Fase 1). Tudo que a interface pede passa por aqui.
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { createHash } from 'crypto'
 import { copyFile, mkdir } from 'fs/promises'
 import { reconciliarDuplicatas } from './duplicatas'
@@ -119,6 +119,8 @@ export function sincronizarComAviso(op: { jogoIds?: string[]; forcar?: boolean; 
 }
 
 export function registrarIpc(): void {
+  ipcMain.handle('app:abrirPastaDados', async () => (await shell.openPath(app.getPath('userData'))) === '')
+  ipcMain.handle('app:abrirLog', async () => (await shell.openPath(join(app.getPath('userData'), 'zenith.log'))) === '')
   ipcMain.handle('jogo:instalar', (_e, id: string) => instalarJogo(id))
   ipcMain.handle('jogo:desinstalar', async (e, id: string) => {
     const j = consultar<{ nome: string; loja: string; desinstalar: string | null }>('SELECT nome, loja, desinstalar FROM jogos WHERE id = ?', [id])[0]

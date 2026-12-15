@@ -237,7 +237,7 @@ export function PaginaJogo({ jogo, ativas, voltar, sincronizar }: Props) {
                   {jogo.loja === 'steam'
                     ? jogo.possuido
                       ? atualizandoConq ? 'Buscando na Steam…' : 'Este jogo não tem conquistas na Steam, ou ainda não foram buscadas (clique no ↻).'
-                      : 'Conecte a Steam em Contas e ajustes para ver as conquistas deste jogo.'
+                      : 'Conecte a Steam em Configurações, em Lojas, para ver as conquistas deste jogo.'
                     : textoSemConquistas(jogo.loja)}
                 </span>
               </div>

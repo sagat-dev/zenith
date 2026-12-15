@@ -36,7 +36,7 @@ export function AvisoAtualizacao() {
   )
 }
 
-/** Cartão em Contas e ajustes > Aparência e sistema. */
+/** Cartão em Configurações > Sobre e atualizações. */
 export function CartaoAtualizacao() {
   const e = useAtualizacao()
   const [erro, setErro] = useState('')

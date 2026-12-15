@@ -10,18 +10,18 @@ import type { JogoUI, SessaoAtiva } from '../../../compartilhado/tipos'
 
 const NOME_SINC = { steam: 'Steam', epic: 'Epic', gog: 'GOG', xbox: 'Xbox' } as const
 
-export type Tela = 'biblioteca' | 'jogo' | 'conquistas' | 'estatisticas' | 'contas' | 'sincronizar' | 'perfil'
+export type Tela = 'biblioteca' | 'jogo' | 'conquistas' | 'estatisticas' | 'configuracoes' | 'contas' | 'sincronizar' | 'perfil'
 
 const PRINCIPAIS: { id: Tela; nome: string; Ic: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { id: 'biblioteca', nome: 'Biblioteca', Ic: I.Biblioteca },
   { id: 'conquistas', nome: 'Conquistas', Ic: I.Trofeu },
   { id: 'estatisticas', nome: 'Estatísticas', Ic: I.Grafico },
-  { id: 'contas', nome: 'Contas e ajustes', Ic: I.Engrenagem }
+  { id: 'configuracoes', nome: 'Configurações', Ic: I.Engrenagem }
 ]
 
 interface Props {
   tela: Tela
-  ir: (t: Tela) => void
+  ir: (t: Tela | `${Tela}/${string}`) => void
   jogos: JogoUI[]
   ativas: SessaoAtiva[]
   loja: Loja | null
@@ -36,7 +36,7 @@ export function Lateral({ tela, ir, jogos, ativas, loja, setLoja, limparBusca, a
   const lojas = (Object.keys(LOJAS) as Loja[]).filter((l) => porLoja[l])
   const sinc = useProgressoSinc()
   const perfil = usePerfilMini()
-  const ativo = (t: Tela) => tela === t || (t === 'biblioteca' && (tela === 'jogo' || tela === 'sincronizar'))
+  const ativo = (t: Tela) => tela === t || (t === 'configuracoes' && tela === 'contas') || (t === 'biblioteca' && (tela === 'jogo' || tela === 'sincronizar'))
   return (
     <nav className="lateral" aria-label="Principal">
       {PRINCIPAIS.map(({ id, nome, Ic }) => (
@@ -82,7 +82,7 @@ export function Lateral({ tela, ir, jogos, ativas, loja, setLoja, limparBusca, a
       })}
       <div className="rodape">
         {sinc && (
-          <div className="sinc-lateral" role="button" tabIndex={0} aria-label="Sincronização em andamento, abrir Contas e ajustes" onClick={() => ir('contas')} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), ir('contas'))}>
+          <div className="sinc-lateral" role="button" tabIndex={0} aria-label="Sincronização em andamento, abrir Configurações" onClick={() => ir('configuracoes/lojas')} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), ir('configuracoes/lojas'))}>
             <I.Sincronizar className="girando" />
             <span>{sinc.etapa === 'biblioteca' ? `Lendo sua conta ${NOME_SINC[sinc.loja ?? 'steam']}…` : `Conquistas ${NOME_SINC[sinc.loja ?? 'steam']}: ${sinc.feitos} de ${sinc.total}`}</span>
             <div className="prog"><i style={{ width: `${sinc.total ? (sinc.feitos / sinc.total) * 100 : 4}%` }} /></div>

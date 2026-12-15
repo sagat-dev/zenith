@@ -1,9 +1,0 @@
-/* Contas e ajustes: acabamento dos cartões */
-.acoes-conta { display: flex; align-items: center; gap: 8px; flex: none; }
-.conta .avatar, .conta .logo { flex: none; }
-.estado.auto { color: var(--texto-3); font-weight: 500; }
-.estado.auto .ponto { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; opacity: 0.6; }
-
-.gp-escolha { margin-top: 8px; }
-.gp-dica { margin: 8px 0; color: var(--texto-3); font-size: 12px; }
-.gp-lista { display: grid; gap: 6px; max-height: 280px; overflow-y: auto; margin-top: 8px; padding-right: 4px; }

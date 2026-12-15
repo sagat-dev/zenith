@@ -1,5 +1,15 @@
 # Novidades do Zenith
 
+## 0.3.1: Configurações nova
+
+### Novidades
+- **Tela de Configurações reorganizada:** o antigo "Contas e ajustes" virou **Configurações**, com seções à esquerda (Lojas, Overlay e atalhos, Gravação, Contador de FPS, Aparência e sistema, Sobre e atualizações).
+- **Cada loja num cartão próprio**, com o estado (conectada ou não) e as ações ao lado. O passo a passo do Xbox fica recolhido até você precisar.
+- **Sobre e atualizações:** versão, novidades, links para o GitHub e o histórico de mudanças, e botões para abrir a pasta de dados e o log.
+
+### Correções
+- **Vitrine do perfil:** as conquistas do Minecraft (e de outros jogos do Xbox) não apareciam para escolher. Agora todas as conquistas desbloqueadas entram na lista.
+
 ## 0.3.0: atualização automática
 
 ### Novidades

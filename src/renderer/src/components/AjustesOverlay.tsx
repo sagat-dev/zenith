@@ -7,7 +7,7 @@ import '../overlay.css'
 
 const ORDEM: (keyof AtalhosOverlay)[] = ['overlay', 'gravar', 'replay', 'print', 'fps']
 
-/** Bloco "Overlay e atalhos" de Contas e ajustes. */
+/** Bloco "Overlay e atalhos" de Configurações. */
 export function AjustesOverlay() {
   const [atalhos, setAtalhos] = useState<AtalhosOverlay>(ATALHOS_PADRAO)
   const [capturando, setCapturando] = useState<keyof AtalhosOverlay | null>(null)

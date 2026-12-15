@@ -206,7 +206,7 @@ export function garantirCaptura(): Promise<Resultado> {
   if (iniciando) return iniciando
   const p = (async (): Promise<Resultado> => {
     const ffmpeg = acharFfmpeg()
-    if (!ffmpeg) return { ok: false, erro: 'Falta o gravador. Baixe em Contas e ajustes > Gravação.' }
+    if (!ffmpeg) return { ok: false, erro: 'Falta o gravador. Baixe em Configurações > Gravação.' }
     limparOrfas()
     const pasta = join(pastaCaptura(), String(Date.now()))
     mkdirSync(pasta, { recursive: true })

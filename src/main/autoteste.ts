@@ -11,7 +11,7 @@ import { resolverArtes } from './arte'
 // Sobe janelas fora da tela (offscreen), tira foto de cada tela e salva em autoteste/.
 // Nada aparece na tela do usuário.
 
-const TELAS = ['biblioteca', 'jogo', 'conquistas', 'estatisticas', 'contas', 'sincronizar']
+const TELAS = ['biblioteca', 'jogo', 'conquistas', 'estatisticas', 'configuracoes', 'sincronizar']
 
 function esperar(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))

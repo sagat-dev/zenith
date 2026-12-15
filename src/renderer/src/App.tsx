@@ -7,7 +7,7 @@ import { PaginaJogo } from './telas/Jogo'
 import { Estatisticas } from './telas/Outras'
 import { Levar } from './telas/Levar'
 import { Conquistas } from './telas/Conquistas'
-import { Contas } from './telas/Contas'
+import { Configuracoes } from './telas/Configuracoes'
 import { Perfil } from './telas/Perfil'
 import { useBiblioteca, useSessoesAtivas } from './estado'
 import type { Loja } from './dados'
@@ -15,7 +15,7 @@ import type { JogoUI } from '../../compartilhado/tipos'
 
 const VAZIO: JogoUI[] = []
 
-const TELAS: Tela[] = ['biblioteca', 'jogo', 'conquistas', 'estatisticas', 'contas', 'sincronizar', 'perfil']
+const TELAS: Tela[] = ['biblioteca', 'jogo', 'conquistas', 'estatisticas', 'configuracoes', 'contas', 'sincronizar', 'perfil']
 
 // A janela é destruída ao ir para a bandeja (economia de RAM): ao recriar, o main abre com #voltar
 // e a tela volta para a última. Ao abrir o app do zero começa na Biblioteca.
@@ -69,7 +69,7 @@ export function App() {
     if (rota.tela !== 'biblioteca' && rota.tela !== 'jogo' && rota.tela !== 'sincronizar') setLoja(null)
   }, [rota.tela])
 
-  const ir = useCallback((t: Tela) => {
+  const ir = useCallback((t: Tela | `${Tela}/${string}`) => {
     location.hash = t
   }, [])
   const abrir = useCallback((id: string) => {
@@ -91,8 +91,8 @@ export function App() {
       <BarraTitulo />
       <div className="corpo">
         <Lateral tela={rota.tela} ir={ir} jogos={lista} ativas={ativas} loja={loja} setLoja={setLoja} limparBusca={() => setBusca('')} abrir={abrir} />
-        <ErrorBoundary key={rota.tela + (rota.jogo ?? '')}>
-        <main className="conteudo" key={rota.tela + (rota.jogo ?? '')}>
+        <ErrorBoundary key={rota.tela === 'configuracoes' || rota.tela === 'contas' ? 'cfg' : rota.tela + (rota.jogo ?? '')}>
+        <main className="conteudo" key={rota.tela === 'configuracoes' || rota.tela === 'contas' ? 'cfg' : rota.tela + (rota.jogo ?? '')}>
           {semJogo && (
             <div className="pagina">
               <div className="vazio">
@@ -106,9 +106,9 @@ export function App() {
           {rota.tela === 'jogo' && jogos !== null && !semJogo && (
             <PaginaJogo jogo={lista.find((j) => j.id === idJogo)} ativas={ativas} voltar={() => ir('biblioteca')} sincronizar={() => (location.hash = `sincronizar/${encodeURIComponent(idJogo ?? '')}`)} />
           )}
-          {rota.tela === 'conquistas' && <Conquistas jogos={lista} abrir={abrir} irContas={() => ir('contas')} />}
+          {rota.tela === 'conquistas' && <Conquistas jogos={lista} abrir={abrir} irContas={() => ir('configuracoes/lojas')} />}
           {rota.tela === 'estatisticas' && <Estatisticas jogos={lista} />}
-          {rota.tela === 'contas' && <Contas />}
+          {(rota.tela === 'configuracoes' || rota.tela === 'contas') && <Configuracoes secao={rota.jogo} />}
           {rota.tela === 'perfil' && <Perfil jogos={lista} />}
           {rota.tela === 'sincronizar' && jogos !== null && !semJogo && <Levar jogo={lista.find((j) => j.id === idJogo)} voltar={() => abrir(idJogo ?? '')} />}
         </main>

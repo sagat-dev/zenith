@@ -22,7 +22,7 @@ type Resultado = { ok: boolean; erro?: string; arquivo?: string }
 
 const EXE_PADRAO = 'C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe'
 const CFG_WS = () => join(process.env.APPDATA ?? '', 'obs-studio', 'plugin_config', 'obs-websocket', 'config.json')
-const DICA_LIGAR = 'Ligue o OBS no Zenith: Contas e ajustes > Gravação > Preparar o OBS'
+const DICA_LIGAR = 'Ligue o OBS no Zenith: Configurações > Gravação > Preparar o OBS'
 
 // ---------- localizar / estado do processo ----------
 // O estado é consultado várias vezes por segundo: o resultado da busca no registro fica em cache (o `reg` bloqueava o main).

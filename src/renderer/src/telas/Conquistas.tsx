@@ -83,7 +83,7 @@ export function Conquistas({ jogos, abrir, irContas }: { jogos: JogoUI[]; abrir:
         <div className="vazio">
           <I.Trofeu />
           <b>Nenhuma conquista ainda</b>
-          <span>Conecte a Steam em Contas e ajustes. As conquistas de todos os jogos da conta aparecem aqui, inclusive dos que não estão instalados.</span>
+          <span>Conecte a Steam em Configurações, em Lojas. As conquistas de todos os jogos da conta aparecem aqui, inclusive dos que não estão instalados.</span>
           <button className="botao primario" onClick={irContas}>Ir para Contas</button>
         </div>
       </div>

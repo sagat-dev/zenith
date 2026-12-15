@@ -166,14 +166,15 @@ export async function definirImagemPerfil(tipo: 'avatar' | 'banner', nome: strin
   if (antigo && antigo !== nome && ARQUIVO_PERFIL.test(antigo)) await apagarArquivoCapa(urlArquivo(antigo))
 }
 
-/** Conquistas desbloqueadas (as mais raras primeiro) e jogos, para o seletor da vitrine. */
+/** Conquistas desbloqueadas (as mais raras primeiro) e jogos, para o seletor da vitrine. Sem LIMIT: as do Xbox vêm sem %
+ *  global, ficam no fim da ordem e um limite de 800 escondia as do Minecraft (ele tem ~1000 desbloqueadas). */
 export function itensVitrine(): ItensVitrine {
   const lista = visiveis()
   const nomes = new Map(lista.map((j) => [j.id, j.nome]))
   const linhas = consultar<any>(
     `SELECT jogo_id AS jogoId, plataforma, api_nome AS apiNome, nome, descricao, icone, icone_cinza AS iconeCinza, oculta, desbloqueada_em AS desbloqueadaEm, pct
      FROM conquistas WHERE desbloqueada_em IS NOT NULL
-     ORDER BY (pct IS NULL), pct ASC, desbloqueada_em DESC LIMIT 800`
+     ORDER BY (pct IS NULL), pct ASC, desbloqueada_em DESC`
   )
   const conquistas: ConquistaVitrine[] = []
   for (const c of linhas) {

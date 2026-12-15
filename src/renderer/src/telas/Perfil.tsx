@@ -167,6 +167,7 @@ function Seletor({ modo, itens, vitrine, favoritoId, onFechar, onJogo, onItemVit
               )
             })}
         </div>
+        {itens && (mostrarConq ? conquistas.length : jogos.length) >= 150 && <p className="dica-lista">Mostrando os 150 primeiros. Busque pelo nome do jogo ou da conquista para achar o resto.</p>}
         <footer>
           {modo === 'favorito' && favoritoId && <button className="botao fantasma" onClick={() => onJogo({ id: '' } as JogoUI)}>Tirar o favorito</button>}
           <button className="botao primario" onClick={onFechar}>Pronto</button>

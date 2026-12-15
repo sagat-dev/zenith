@@ -67,6 +67,8 @@ const api = {
     preferencias: (): Promise<{ bandeja: boolean; abreComWindows: boolean; minimizarAoJogar: boolean }> => ipcRenderer.invoke('app:preferencias'),
     definirPreferencia: (chave: 'bandeja' | 'abreComWindows' | 'minimizarAoJogar', valor: boolean): Promise<{ bandeja: boolean; abreComWindows: boolean; minimizarAoJogar: boolean }> =>
       ipcRenderer.invoke('app:definirPreferencia', chave, valor),
+    abrirPastaDados: (): Promise<boolean> => ipcRenderer.invoke('app:abrirPastaDados'),
+    abrirLog: (): Promise<boolean> => ipcRenderer.invoke('app:abrirLog'),
     maximizada: (): Promise<boolean> => ipcRenderer.invoke('janela:maximizada'),
     aoMudar: (cb: (estado: { maximizada: boolean }) => void) => ouvir('janela:estado', cb)
   },

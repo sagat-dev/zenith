@@ -1,0 +1,82 @@
+/* Configurações: sub-navegação à esquerda + uma coluna de cartões */
+.cfg-grade { display: grid; grid-template-columns: 200px minmax(0, 860px); gap: 40px; align-items: start; }
+.cfg-nav { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 2px; }
+.cfg-nav .item-lateral { height: 38px; }
+.cfg-nav .item-lateral.ativo::before { left: -10px; }
+.cfg-secao { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.cfg-titulo h2 { margin: 0; font-family: var(--fonte-titulo); font-size: 26px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.1; }
+.cfg-titulo p { margin: 4px 0 0; color: var(--texto-3); }
+.cfg-intro { margin: -4px 0 0; color: var(--texto-3); font-size: 12.5px; line-height: 1.55; max-width: 68ch; }
+.cfg-texto { margin: 0; color: var(--texto-2); line-height: 1.55; max-width: 68ch; }
+
+/* cartão */
+.cfg-cartao, .cfg .bloco { background: var(--painel); border: 1px solid var(--borda); border-radius: var(--raio-g); }
+.cfg .bloco { padding: 0 20px 6px; }
+.cfg .bloco + .bloco { margin-top: 0; }
+.cfg-cab { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 20px; flex-wrap: wrap; }
+.cfg-cab h3, .cfg .bloco > h3 { margin: 0; font-family: var(--fonte-titulo); font-size: 19px; font-weight: 700; letter-spacing: 0.01em; }
+.cfg-ic { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--cartao-2); border: 1px solid var(--borda-2); color: var(--texto-2); flex: none; }
+.cfg-estado { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--texto-3); font-weight: 500; }
+.cfg-estado i { width: 7px; height: 7px; border-radius: 50%; background: var(--borda-2); }
+.cfg-estado.on { color: #86e0a6; }
+.cfg-estado.on i { background: #4ade80; }
+.cfg-acoes { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cfg-corpo { padding: 0 20px; border-top: 1px solid var(--borda); }
+.cfg-corpo > .cfg-texto, .cfg-corpo > .form-conta, .cfg-corpo > .erro-form { margin-top: 16px; margin-bottom: 16px; }
+.cfg-corpo > .erro-form { margin-top: 0; }
+.cfg-corpo > .progresso-sinc { margin: 0 0 16px; }
+
+/* blocos antigos reaproveitados (overlay, OBS, FPS) com o mesmo cabeçalho */
+.cfg .bloco > h3 { margin: 0 -20px 6px; padding: 16px 20px; min-height: 58px; border-bottom: 1px solid var(--borda); gap: 12px; }
+.cfg .bloco > h3 svg { width: 18px; height: 18px; color: var(--texto-2); }
+.cfg .bloco > .nota-bloco { margin: 12px 0 8px; }
+.cfg .bloco > .fps-estado { margin-top: 12px; }
+
+/* linhas: título + descrição à esquerda, controle à direita */
+.cfg-linha, .cfg .conta {
+  display: flex; align-items: center; gap: 16px; padding: 16px 0; border: 0; border-radius: 0; background: none; box-shadow: none; margin: 0;
+}
+.cfg-linha + .cfg-linha, .cfg-linha + .gp-escolha, .cfg .conta + .conta { border-top: 1px solid var(--borda); }
+.cfg .conta:hover { border-color: inherit; box-shadow: none; }
+.cfg .conta + .conta { margin-top: 0; }
+.cfg-linha .txt, .cfg .conta .txt { flex: 1; min-width: 0; }
+.cfg-linha .txt b { display: block; font-weight: 600; }
+.cfg-linha .txt small { display: block; margin-top: 2px; color: var(--texto-3); font-size: 12px; line-height: 1.5; max-width: 62ch; }
+.cfg-linha .avatar, .cfg-linha .logo, .cfg .conta .avatar, .cfg .conta .logo { flex: none; }
+.cfg-linha .botao, .cfg .conta .botao { flex: none; }
+.cfg a.botao { text-decoration: none; }
+.cfg .bloco > .conta:first-of-type, .cfg .bloco > h3 + .conta { padding-top: 12px; }
+.cfg .bloco > .conta-login + .conta-login { margin: 0; }
+
+/* passo a passo recolhível */
+.cfg-detalhes { border: 1px solid var(--borda); border-radius: var(--raio); background: var(--cartao); }
+.cfg-detalhes summary { list-style: none; cursor: pointer; padding: 11px 14px; color: var(--texto-2); font-weight: 600; display: flex; align-items: center; gap: 10px; border-radius: var(--raio); }
+.cfg-detalhes summary::-webkit-details-marker { display: none; }
+.cfg-detalhes summary::before { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--t-rapida); }
+.cfg-detalhes[open] summary::before { transform: rotate(45deg); }
+.cfg-detalhes summary:hover { color: var(--texto); }
+.cfg-detalhes summary:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.cfg-detalhes .passos { margin: 0; padding: 4px 18px 16px 34px; }
+
+.gp-escolha { margin: 0; padding: 12px 0 14px; border-top: 1px solid var(--borda); }
+.gp-dica { margin: 8px 0; color: var(--texto-3); font-size: 12px; }
+.gp-lista { display: grid; gap: 6px; max-height: 280px; overflow-y: auto; margin-top: 8px; padding-right: 4px; }
+.cfg .estado.auto { color: var(--texto-3); font-weight: 500; }
+
+/* estreito: sub-navegação vira abas no topo */
+@media (max-width: 1100px) {
+  .cfg { padding-left: 24px; padding-right: 24px; }
+  .cfg-grade { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .cfg-nav {
+    position: static; flex-direction: row; flex-wrap: wrap; gap: 4px 4px; padding: 0 0 12px;
+    border-bottom: 1px solid var(--borda);
+  }
+  .cfg-nav .item-lateral { width: auto; flex: none; height: 34px; padding: 0 12px; white-space: nowrap; }
+  .cfg-nav .item-lateral.ativo::before { left: 10px; right: 10px; top: auto; bottom: -13px; width: auto; height: 2px; border-radius: 2px; }
+  .cfg-cab { padding: 10px 16px; }
+  .cfg-linha { flex-wrap: wrap; }
+}
+
+/* seção com um cartão só: o título da seção já diz o nome */
+.cfg-secao.unico .bloco > h3 { display: none; }
+.cfg-secao.unico .bloco { padding-top: 6px; }
