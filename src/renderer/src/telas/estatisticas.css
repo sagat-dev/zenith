@@ -13,3 +13,7 @@
 .barras-h .linha.loja { grid-template-columns: 24px 170px 1fr 76px; }
 .barras-h .linha.loja .ic-loja { display: flex; color: var(--texto-3); }
 .barras-h .linha.loja .ic-loja svg { width: 17px; height: 17px; }
+
+/* Conquistas: 'Mostrar mais' discreto no pé das listas curtas */
+.mostrar-mais { display: block; width: 100%; margin-top: 6px; padding: 9px 12px; border-radius: var(--raio); color: var(--texto-3); font-size: 12.5px; font-weight: 600; text-align: center; transition: background var(--t-rapida), color var(--t-rapida); }
+.mostrar-mais:hover { background: var(--azul-fundo); color: var(--azul-texto); }

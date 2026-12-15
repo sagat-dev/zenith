@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import * as I from '../components/Icones'
 import { Capa, Progresso, Selo } from '../components/Base'
 import { api, plural, useIpc } from '../estado'
@@ -66,8 +67,13 @@ export function LinhaConquista({ c, jogoNome, abrir }: { c: ConquistaUI; jogoNom
   )
 }
 
+const POUCOS = 6
+
 export function Conquistas({ jogos, abrir, irContas }: { jogos: JogoUI[]; abrir: (id: string) => void; irContas: () => void }) {
   const { dados: resumo, erro } = useIpc<ResumoConquistas>(() => api()?.conquistas.resumo(), [jogos])
+  // Tela enxuta (pedido dele): só os mais perto de 100% e as últimas conquistas; o resto fica atrás de "Mostrar mais".
+  const [todosPerto, setTodosPerto] = useState(false)
+  const [todasRecentes, setTodasRecentes] = useState(false)
 
   const comConq = jogos.filter((j) => !j.oculto && (j.conqTotal ?? 0) > 0)
   if (resumo && resumo.total === 0) {
@@ -102,7 +108,7 @@ export function Conquistas({ jogos, abrir, irContas }: { jogos: JogoUI[]; abrir:
         <div className="bloco">
           <h3>Mais perto de 100%<span className="extra">{plural(perto.length, 'jogo', 'jogos')}</span></h3>
           {perto.length === 0 && <p className="vazio-texto">Nenhum jogo começado e incompleto por enquanto.</p>}
-          {perto.slice(0, 40).map((j) => {
+          {perto.slice(0, todosPerto ? 40 : POUCOS).map((j) => {
             const pct = (j.conqFeitas! / j.conqTotal!) * 100
             const Ic = ICONE_LOJA[j.loja]
             return (
@@ -117,11 +123,13 @@ export function Conquistas({ jogos, abrir, irContas }: { jogos: JogoUI[]; abrir:
               </button>
             )
           })}
+          {perto.length > POUCOS && <button className="mostrar-mais" onClick={() => setTodosPerto((v) => !v)}>{todosPerto ? 'Mostrar menos' : `Mostrar mais ${Math.min(perto.length, 40) - POUCOS}`}</button>}
         </div>
         <div className="bloco">
           <h3>Recentes</h3>
           {resumo && resumo.recentes.length === 0 && <p className="vazio-texto">Nenhuma conquista recente.</p>}
-          {resumo?.recentes.map((c) => <LinhaConquista key={c.jogoId + c.apiNome} c={c} jogoNome={c.jogoNome} abrir={() => abrir(c.jogoId)} />)}
+          {resumo?.recentes.slice(0, todasRecentes ? undefined : POUCOS).map((c) => <LinhaConquista key={c.jogoId + c.apiNome} c={c} jogoNome={c.jogoNome} abrir={() => abrir(c.jogoId)} />)}
+          {resumo && resumo.recentes.length > POUCOS && <button className="mostrar-mais" onClick={() => setTodasRecentes((v) => !v)}>{todasRecentes ? 'Mostrar menos' : `Mostrar mais ${resumo.recentes.length - POUCOS}`}</button>}
         </div>
       </div>
     </div>

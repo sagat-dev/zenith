@@ -65,8 +65,12 @@ export function Lateral({ tela, ir, jogos, ativas, loja, setLoja, limparBusca, a
             className={`item-lateral ${loja === l && ativo('biblioteca') ? 'ativo' : ''}`}
             aria-current={loja === l && ativo('biblioteca') ? 'page' : undefined}
             onClick={() => {
-              setLoja(loja === l ? null : l)
-              ir('biblioteca')
+              // Clicar de novo na loja aberta não sai dela: volta ao início da lista, como um recarregar.
+              const topo = () => document.querySelector('.conteudo')?.scrollTo({ top: 0, behavior: loja === l ? 'smooth' : 'auto' })
+              if (loja === l && tela === 'biblioteca') return topo()
+              setLoja(l)
+              if (tela === 'biblioteca') requestAnimationFrame(topo)
+              else ir('biblioteca')
             }}
           >
             <Ic className="ic-loja" />

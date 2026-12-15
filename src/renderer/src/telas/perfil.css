@@ -2,7 +2,7 @@
 .avatar-perfil { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; background: var(--cartao-2); }
 .avatar-perfil.inicial { display: grid; place-items: center; font-family: var(--fonte-titulo); font-weight: 700; color: var(--azul-texto); background: var(--azul-fundo); }
 
-.perfil { padding-top: 20px; max-width: 1180px; }
+.perfil { padding-top: 20px; }
 .perfil-heroi { position: relative; margin: 0 0 20px; }
 .perfil-heroi .banner { height: 232px; border-radius: var(--raio-g); overflow: hidden; position: relative; background: var(--painel); border: 1px solid var(--borda); }
 .perfil-heroi .banner img, .perfil-heroi .banner .arte, .perfil-heroi .banner .capa-gerada { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -108,18 +108,19 @@
 .linha-recente small, .item-escolha small { color: var(--texto-3); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* seletor (favorito / vitrine) */
-.perfil-fundo-modal { position: fixed; inset: 0; z-index: 60; background: rgba(8, 9, 12, 0.66); display: grid; place-items: center; }
+.perfil-fundo-modal { position: fixed; inset: 0; z-index: 60; background: rgba(8, 9, 12, 0.66); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
 .perfil-modal { width: min(560px, calc(100% - 48px)); max-height: min(640px, calc(100% - 80px)); display: flex; flex-direction: column; gap: 12px; background: #15181e; border: 1px solid var(--borda-2); border-radius: var(--raio-g); padding: 18px; }
 .perfil-modal header { display: flex; align-items: center; gap: 10px; }
 .perfil-modal h2 { margin: 0; font-family: var(--fonte-titulo); font-size: 26px; font-weight: 700; }
 .perfil-modal .contador { color: var(--texto-3); font-variant-numeric: tabular-nums; }
 .perfil-modal header .botao-icone { margin-left: auto; width: 30px; height: 30px; }
 .perfil-modal .busca { width: 100%; }
+.perfil-modal > header, .perfil-modal > .busca, .perfil-modal > .abas-perfil, .perfil-modal > footer { flex: none; }
 .abas-perfil { display: flex; gap: 4px; border-bottom: 1px solid var(--borda); }
 .abas-perfil button { padding: 7px 14px; color: var(--texto-3); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .abas-perfil button:hover { color: var(--texto); }
 .abas-perfil button.ativa { color: var(--azul-texto); border-bottom-color: var(--azul); }
-.lista-escolha { overflow-y: auto; min-height: 120px; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; }
+.lista-escolha { flex: 1 1 auto; overflow-y: auto; min-height: 120px; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; }
 .item-escolha { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: var(--raio); border: 1px solid transparent; text-align: left; flex: none; transition: background var(--t-rapida), border-color var(--t-rapida); }
 .item-escolha:hover:not(:disabled), .item-escolha:focus-visible { background: var(--azul-fundo); border-color: color-mix(in srgb, var(--azul) 40%, transparent); }
 .item-escolha.marcado { background: var(--azul-fundo); }

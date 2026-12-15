@@ -91,7 +91,8 @@ export async function executarAutoteste(): Promise<boolean> {
     writeFileSync(join(pasta, 'vigia.txt'), viu ? 'OK: o vigia percebeu o processo aberto' : 'FALHOU: o vigia não viu o processo')
     if (!viu) erros.push('vigia não detectou o processo de teste')
     // Uma janela só; troca de tela pelo hash (recarregar arquivo em janela nova falha neste PC).
-    const win = novaJanela(1440, 900)
+    const [largura, altura] = (process.env.ZENITH_AUTOTESTE_TAMANHO ?? '1440x900').split('x').map(Number)
+    const win = novaJanela(largura || 1440, altura || 900)
     let telaAtual = TELAS[0]
     win.webContents.on('console-message', (_e, nivel, msg) => {
       if (nivel >= 3) erros.push(`[${telaAtual}] ${msg}`)
@@ -101,16 +102,23 @@ export async function executarAutoteste(): Promise<boolean> {
     // ZENITH_AUTOTESTE_TELAS="nome=hash[@rolar],..." troca a lista (ex.: jogo com conquistas, tela rolada até o fim).
     const extras = (process.env.ZENITH_AUTOTESTE_TELAS ?? '').split(',').filter(Boolean).map((x) => {
       const [nome, resto] = x.split('=')
-      const [hash, rolar] = (resto ?? nome).split('@')
-      return { nome, hash, rolar: rolar !== undefined ? Number(rolar) || 99999 : 0 }
+      // "nome=hash[@rolar][!seletor CSS]": o seletor é clicado antes da foto (ex.: "sel=perfil!.slot-vazio.fav").
+      const [semClique, clicar] = (resto ?? nome).split('!')
+      const [hash, rolar] = semClique.split('@')
+      return { nome, hash, rolar: rolar !== undefined ? Number(rolar) || 99999 : 0, clicar }
     })
-    const lista = extras.length ? extras : TELAS.map((t) => ({ nome: t, hash: t, rolar: 0 }))
+    const lista = extras.length ? extras : TELAS.map((t) => ({ nome: t, hash: t, rolar: 0, clicar: undefined as string | undefined }))
     for (const t of lista) {
       telaAtual = t.nome
       await win.webContents.executeJavaScript(`location.hash = ${JSON.stringify(t.hash)}`)
       if (t.rolar) {
         await esperar(1200)
         await win.webContents.executeJavaScript(`document.querySelector('.conteudo')?.scrollTo(0, ${t.rolar})`)
+      }
+      if (t.clicar) {
+        await esperar(1200)
+        const achou = await win.webContents.executeJavaScript(`(() => { const e = document.querySelector(${JSON.stringify(t.clicar)}); e?.click(); return !!e })()`)
+        if (!achou) erros.push(`[${t.nome}] não achei ${t.clicar}`)
       }
       await fotografar(win, join(pasta, `${t.nome}.png`))
     }

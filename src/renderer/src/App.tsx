@@ -63,6 +63,12 @@ export function App() {
     }
   }, [])
 
+  // O filtro de loja só vale para a Biblioteca (e o jogo aberto a partir dela). Ao passar por outra tela ele é
+  // esquecido; senão, abrir um jogo pelo Perfil ou pelas Conquistas deixava a loja antiga marcada na lateral.
+  useEffect(() => {
+    if (rota.tela !== 'biblioteca' && rota.tela !== 'jogo' && rota.tela !== 'sincronizar') setLoja(null)
+  }, [rota.tela])
+
   const ir = useCallback((t: Tela) => {
     location.hash = t
   }, [])

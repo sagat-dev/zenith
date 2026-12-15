@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import './perfil.css'
 import * as I from '../components/Icones'
 import { AvatarPerfil } from '../components/PerfilMini'
@@ -91,7 +92,8 @@ function Seletor({ modo, itens, vitrine, favoritoId, onFechar, onJogo, onItemVit
     return () => anterior?.focus?.()
   }, [])
   const q = busca.trim().toLocaleLowerCase('pt-BR')
-  const jogos = useMemo(() => (itens?.jogos ?? []).filter((j) => !q || j.nome.toLocaleLowerCase('pt-BR').includes(q)).slice(0, 150), [itens, q])
+  // Mais jogados primeiro: é de onde sai o favorito.
+  const jogos = useMemo(() => (itens?.jogos ?? []).filter((j) => !q || j.nome.toLocaleLowerCase('pt-BR').includes(q)).sort((a, b) => b.minutos - a.minutos || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 150), [itens, q])
   const conquistas = useMemo(
     () => (itens?.conquistas ?? []).filter((c) => !q || c.nome.toLocaleLowerCase('pt-BR').includes(q) || c.jogoNome.toLocaleLowerCase('pt-BR').includes(q)).slice(0, 150),
     [itens, q]
@@ -99,7 +101,8 @@ function Seletor({ modo, itens, vitrine, favoritoId, onFechar, onJogo, onItemVit
   const naVitrine = new Set(vitrine.map((v) => `${v.tipo}:${v.id}`))
   const cheia = vitrine.length >= MAX_VITRINE
   const mostrarConq = modo === 'vitrine' && aba === 'conquista'
-  return (
+  // Portal no body: um ancestral da página vira o bloco de contenção do position:fixed e o seletor ia parar ~5000 px abaixo.
+  return createPortal(
     <div className="perfil-fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && onFechar()}>
       <div
         ref={painel}
@@ -169,7 +172,8 @@ function Seletor({ modo, itens, vitrine, favoritoId, onFechar, onJogo, onItemVit
           <button className="botao primario" onClick={onFechar}>Pronto</button>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
